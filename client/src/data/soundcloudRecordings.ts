@@ -11,7 +11,9 @@
  *   no song in the book; the set's second copy of his Śrī Rūpa Mañjarī Pada is left out.
  * - Goswāmī Mahārāja's recordings on soundcloud.com/beautyoverpower; its Janmāṣṭamī midnight ārati is Śrī Nām-kīrtan,
  *   and its Hare Krishna Mahāmantra is also the Pañcha-tattva Mantra's.
- * - Mālāti Devī Dāsī's "Malati and Makhanchor" set on soundcloud.com/soundnektar, listed last.
+ * - Mālāti Devī Dāsī's "Malati and Makhanchor" set on soundcloud.com/soundnektar, and her Jiv Jago tracks on
+ *   soundcloud.com/desillusionist ("Wake Up, Soul!"), listed last. That set's Gaṅgā and Satyam Śivam Sundaram have no
+ *   song in the book and are left out.
  * A track with several songs in it is linked to each song with the song's part: "…/track#t=0:52-1:06" (see
  * soundCloudSegment in domain/song.ts). Times are as the user marked them by ear.
  * Bhakti Lalita Devi’s tracks (soundcloud.com/bhakti-lalita-devi) follow each song’s earlier recordings;
@@ -20,9 +22,9 @@
 export const soundCloudRecordingOverlay: Readonly<Record<string, readonly string[]>> = {
   "acharya-charana-vandana-136": ["https://soundcloud.com/huron/jaya-srila-maharaja"],
   "acharya-vandana-139": ["https://soundcloud.com/huron/jayare-jayare-jaya-paramahamsa"],
-  "after-parikrama-149": ["https://soundcloud.com/huron/nagara-bhramiya-amara"],
-  "ajna-tahal-058": ["https://soundcloud.com/huron/nadiya-godrume"],
-  "akrodha-paramananda-062": ["https://soundcloud.com/kostya-netrebenko/20-akrodha-paramananda-nityananda-ray-6", "https://soundcloud.com/huron/akrodha-paramananda", "https://soundcloud.com/bhakti-lalita-devi/bhakti-lalita-ekachakra-akordha-paramananda-nityananda-ray"],
+  "after-parikrama-149": ["https://soundcloud.com/huron/nagara-bhramiya-amara", "https://soundcloud.com/desillusionist/jiv-jago-nagara-bhramiya-amar-live-5"],
+  "ajna-tahal-058": ["https://soundcloud.com/huron/nadiya-godrume", "https://soundcloud.com/desillusionist/jiv-jago-nadiya-godrume-live-4"],
+  "akrodha-paramananda-062": ["https://soundcloud.com/kostya-netrebenko/20-akrodha-paramananda-nityananda-ray-6", "https://soundcloud.com/huron/akrodha-paramananda", "https://soundcloud.com/bhakti-lalita-devi/bhakti-lalita-ekachakra-akordha-paramananda-nityananda-ray", "https://soundcloud.com/desillusionist/jiv-jago-akrodha-paramananda-live-3"],
   "amara-jivana-096": ["https://soundcloud.com/kostya-netrebenko/017-amarajivana-1", "https://soundcloud.com/huron/amara-jivana", "https://soundcloud.com/soundnektar/amara-jivana-malati-and"],
   "anya-abhilasa-chadi-108": ["https://soundcloud.com/huron/anya-abhilasa"],
   "atma-nivedana-095": ["https://soundcloud.com/huron/atma-nivedana"],

@@ -177,6 +177,7 @@ const ACCOUNT_SINGERS: Readonly<Record<string, string>> = {
   "jayasri-sound": "govinda-maharaja",
   "kijaya": "govinda-maharaja",
   "abiramthakur": "govinda-maharaja",
+  "desillusionist": "malati-devi-dasi",
 };
 
 /**
