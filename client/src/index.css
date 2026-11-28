@@ -832,7 +832,7 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .vaisnava-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0.4rem 1.2rem; margin: 0; padding: 0; list-style: none; }
 
 /* Admin tools: shown only to a signed-in GitHub account that may write to the repository. */
-.admin-bar { position: fixed; right: max(0.8rem, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 0.8rem); z-index: 55; display: flex; align-items: center; gap: 0.45rem; max-width: calc(100vw - 1.6rem); padding: 0.4rem 0.45rem 0.4rem 0.5rem; border: 1px solid var(--hairline); border-radius: 999px; color: var(--ink); background: var(--paper-bright); box-shadow: 0 10px 30px rgba(var(--ink-rgb), 0.16); font-size: 0.78rem; }
+.admin-bar { position: fixed; right: max(0.8rem, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 0.8rem); z-index: 125; display: flex; align-items: center; gap: 0.45rem; max-width: calc(100vw - 1.6rem); padding: 0.4rem 0.45rem 0.4rem 0.5rem; border: 1px solid var(--hairline); border-radius: 999px; color: var(--ink); background: var(--paper-bright); box-shadow: 0 10px 30px rgba(var(--ink-rgb), 0.16); font-size: 0.78rem; }
 .admin-bar-who { display: inline-flex; align-items: center; gap: 0.35rem; padding-right: 0.2rem; color: var(--saffron-deep); font-weight: 700; text-decoration: none; }
 .admin-bar-who img { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
 .admin-bar-status { min-width: 0; overflow: hidden; color: var(--ink-soft); white-space: nowrap; text-overflow: ellipsis; }
