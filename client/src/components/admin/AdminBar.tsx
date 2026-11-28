@@ -37,11 +37,25 @@ function clampPosition(position: BarPosition, bar: HTMLElement): BarPosition {
   };
 }
 
-/** The bar can be dragged by its grip to anywhere on screen; the place is remembered, and a double tap on the grip puts it back. */
+const COLLAPSED_KEY = "kirtan-guide.admin-bar-collapsed";
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The bar is dragged by its grip to anywhere on screen, and a tap on the grip folds it into a round
+ * button or opens it again. Both are remembered.
+ */
 function useDraggableBar() {
   const barRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<BarPosition | null>(readPosition);
-  const dragRef = useRef<{ pointerId: number; dx: number; dy: number } | null>(null);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const dragRef = useRef<{ pointerId: number; dx: number; dy: number; startX: number; startY: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     if (!position) return;
@@ -57,7 +71,7 @@ function useDraggableBar() {
     keepOnScreen();
     window.addEventListener("resize", keepOnScreen);
     return () => window.removeEventListener("resize", keepOnScreen);
-  }, [position !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [position !== null, collapsed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = (next: BarPosition | null) => {
     try {
@@ -66,34 +80,45 @@ function useDraggableBar() {
     } catch { /* the place is just not remembered */ }
   };
 
+  const toggleCollapsed = () => {
+    setCollapsed((current) => {
+      try { localStorage.setItem(COLLAPSED_KEY, current ? "0" : "1"); } catch { /* not remembered */ }
+      return !current;
+    });
+  };
+
   const handleProps = {
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       const bar = barRef.current;
       if (!bar || (event.pointerType === "mouse" && event.button !== 0)) return;
       const rect = bar.getBoundingClientRect();
-      dragRef.current = { pointerId: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+      dragRef.current = { pointerId: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top, startX: event.clientX, startY: event.clientY, moved: false };
       event.currentTarget.setPointerCapture(event.pointerId);
-      event.preventDefault();
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
       const drag = dragRef.current;
       const bar = barRef.current;
       if (!drag || !bar || drag.pointerId !== event.pointerId) return;
+      if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
+      drag.moved = true;
       setPosition(clampPosition({ left: event.clientX - drag.dx, top: event.clientY - drag.dy }, bar));
     },
     onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
-      if (dragRef.current?.pointerId !== event.pointerId) return;
+      const drag = dragRef.current;
+      if (drag?.pointerId !== event.pointerId) return;
       dragRef.current = null;
-      setPosition((current) => { save(current); return current; });
+      if (drag.moved) setPosition((current) => { save(current); return current; });
+      else toggleCollapsed();
     },
     onPointerCancel: () => { dragRef.current = null; },
-    onDoubleClick: () => { setPosition(null); save(null); },
+    // Keyboard: Enter or Space folds and opens the bar (a pointer tap is handled on pointer up).
+    onClick: (event: React.MouseEvent<HTMLElement>) => { if (event.detail === 0) toggleCollapsed(); },
   };
 
   const style: React.CSSProperties | undefined = position
     ? { left: position.left, top: position.top, right: "auto", bottom: "auto" }
     : undefined;
-  return { barRef, style, handleProps };
+  return { barRef, style, handleProps, collapsed };
 }
 
 export function AdminBar() {
@@ -106,7 +131,7 @@ export function AdminBar() {
   const [busy, setBusy] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const deploy = useDeployState();
-  const { barRef, style, handleProps } = useDraggableBar();
+  const { barRef, style, handleProps, collapsed } = useDraggableBar();
   if (!session) return null;
 
   if (session.canPush !== true) {
@@ -138,8 +163,9 @@ export function AdminBar() {
 
   return (
     <>
-      <div className="admin-bar" role="region" aria-label={t.barLabel} ref={barRef} style={style}>
-        <span className="admin-bar-grip" title={t.moveBar} aria-hidden="true" {...handleProps}><GripVertical size={16} /></span>
+      <div className={`admin-bar${collapsed ? " is-collapsed" : ""}`} role="region" aria-label={t.barLabel} ref={barRef} style={style}>
+        <button type="button" className="admin-bar-grip" title={collapsed ? t.expandBar : t.collapseBar} aria-label={collapsed ? t.expandBar : t.collapseBar} aria-expanded={!collapsed} {...handleProps}><GripVertical size={16} aria-hidden="true" />{collapsed && pending > 0 && <span className="admin-bar-badge">{pending}</span>}</button>
+        {!collapsed && (<>
         <Link href="/admin" className="admin-bar-who" title={session.login}>
           {session.avatarUrl && <img src={session.avatarUrl} alt="" />}
           <span>{t.admin}</span>
@@ -162,6 +188,7 @@ export function AdminBar() {
             <button type="button" className="is-primary" disabled={busy} onClick={() => setReviewing(true)}><CloudUpload size={15} aria-hidden="true" />{t.publish}</button>
           </>
         )}
+        </>)}
       </div>
       {reviewing && <ChangesReview busy={busy} status={status} onPublish={publish} onClose={() => setReviewing(false)} />}
       <NoteEditor />

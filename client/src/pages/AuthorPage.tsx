@@ -9,6 +9,7 @@ import { useSongLibrary } from "@/contexts/SongLibraryContext";
 import { useTranslation } from "@/i18n/LanguageContext";
 import { findAuthorById, type Author } from "@/lib/authors";
 import { LibraryBig } from "lucide-react";
+import { joinBioLists, parseBioInline, parseBioList } from "@/lib/bioText";
 import { AuthorPicturesEditor } from "@/components/admin/AuthorPicturesEditor";
 import { useLiveAuthor } from "@/lib/admin/drafts";
 import { useIsAdmin } from "@/lib/admin/session";
@@ -16,15 +17,36 @@ import { useMemo } from "react";
 import { usePageMeta } from "@/lib/pageMeta";
 import { Link, useRoute } from "wouter";
 
+/** A line of the bio with its **bold**, *italic* and [links](…); names keep their notes. */
+function BioInline({ value, authorId }: { value: string; authorId: string }) {
+  return (
+    <>
+      {parseBioInline(value).map((part, index) => {
+        const text = <HolyNameText value={part.text} exceptAuthorId={authorId} />;
+        if (part.href) return <a key={index} href={part.href} target="_blank" rel="noreferrer">{part.text}</a>;
+        if (part.bold) return <strong key={index}>{text}</strong>;
+        if (part.italic) return <em key={index}>{text}</em>;
+        return <span key={index}>{text}</span>;
+      })}
+    </>
+  );
+}
+
 /**
- * A bio paragraph; "## " starts a heading, "### " a small caption (a closing note when last) and "> " a quotation.
+ * A bio paragraph; "## " starts a heading, "### " a small caption (a closing note when last), "> " a quotation,
+ * and lines starting "- " or "1. " a list.
  * Personalities and holy places in the text carry the same notes as in the songs.
  */
 function BioParagraph({ value, isLast, authorId }: { value: string; isLast: boolean; authorId: string }) {
   if (value.startsWith("## ")) return <h2 className="author-bio-heading">{value.slice(3)}</h2>;
   if (value.startsWith("### ")) return <p className={isLast ? "author-bio-note" : "author-bio-caption"}>{value.slice(4)}</p>;
-  if (value.startsWith("> ")) return <blockquote className="author-bio-quote"><p><HolyNameText value={value.slice(2)} exceptAuthorId={authorId} /></p></blockquote>;
-  return <p><HolyNameText value={value} exceptAuthorId={authorId} /></p>;
+  if (value.startsWith("> ")) return <blockquote className="author-bio-quote"><p><BioInline value={value.slice(2)} authorId={authorId} /></p></blockquote>;
+  const list = parseBioList(value);
+  if (list) {
+    const items = list.items.map((item, index) => <li key={index}><BioInline value={item} authorId={authorId} /></li>);
+    return list.ordered ? <ol className="author-bio-list">{items}</ol> : <ul className="author-bio-list">{items}</ul>;
+  }
+  return <p><BioInline value={value} authorId={authorId} /></p>;
 }
 
 function AuthorContent({ author: published }: { author: Author }) {
@@ -33,6 +55,7 @@ function AuthorContent({ author: published }: { author: Author }) {
   const { songs, status } = useSongLibrary();
   const { copy } = useTranslation();
   usePageMeta(author.name, author.summary);
+  const bioBlocks = useMemo(() => joinBioLists(author.bio), [author.bio]);
   const names = useMemo(() => new Set(author.names.map((name) => name.normalize("NFC").trim())), [author]);
   const authorSongs = useMemo(() => songs.filter((song) => song.poet && names.has(song.poet.normalize("NFC").trim())), [names, songs]);
   const honourSongs = useMemo(() => (author.songIds ?? []).map((id) => songs.find((song) => song.id === id)).filter((song): song is NonNullable<typeof song> => Boolean(song)), [author, songs]);
@@ -56,7 +79,7 @@ function AuthorContent({ author: published }: { author: Author }) {
       {isAdmin && <AuthorPicturesEditor author={author} />}
 
       <section className="author-bio">
-        {author.bio.map((paragraph, index) => <BioParagraph key={index} value={paragraph} isLast={index === author.bio.length - 1} authorId={author.id} />)}
+        {bioBlocks.map((paragraph, index) => <BioParagraph key={index} value={paragraph} isLast={index === bioBlocks.length - 1} authorId={author.id} />)}
         {author.sources.length > 0 && (
           <p className="author-sources">
             {copy.author.sources}:{" "}

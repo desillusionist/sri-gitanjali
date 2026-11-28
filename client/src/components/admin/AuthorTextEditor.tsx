@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "@/i18n/LanguageContext";
 import type { Author } from "@/lib/authors";
 import { setAuthorText } from "@/lib/admin/drafts";
+import { htmlToBioMarkdown, normalizeBio } from "@/lib/bioText";
 
 const isUrl = (value: string) => {
   try {
@@ -29,6 +30,24 @@ export function AuthorTextEditor({ author, onClose }: { author: Author; onClose:
   const [problem, setProblem] = useState<string | null>(null);
   const field = (key: keyof typeof form) => ({ value: form[key], onChange: (event: { target: { value: string } }) => setForm({ ...form, [key]: event.target.value }) });
 
+  // Rich text pasted from a page or a document comes in as Markdown, so its lists, headings and emphasis stay.
+  const pasteBio = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const html = event.clipboardData.getData("text/html");
+    if (!html || !/<(ul|ol|li|h[1-6]|blockquote|strong|b|em|i|a)\b/i.test(html)) return;
+    const markdown = htmlToBioMarkdown(html);
+    if (!markdown) return;
+    event.preventDefault();
+    const area = event.currentTarget;
+    const before = area.value.slice(0, area.selectionStart);
+    const after = area.value.slice(area.selectionEnd);
+    // The pasted blocks stand apart from the text around them.
+    const pasted = (before && !/\n\n$/.test(before) ? (before.endsWith("\n") ? "\n" : "\n\n") : "") + markdown + (after && !/^\n\n/.test(after) ? (after.startsWith("\n") ? "\n" : "\n\n") : "");
+    const next = before + pasted + after;
+    const caret = before.length + pasted.length;
+    setForm((current) => ({ ...current, bio: next }));
+    requestAnimationFrame(() => area.setSelectionRange(caret, caret));
+  };
+
   const save = () => {
     const sources = form.sources.split("\n").map((line) => line.trim()).filter(Boolean);
     const bad = sources.find((line) => !isUrl(line));
@@ -40,7 +59,7 @@ export function AuthorTextEditor({ author, onClose }: { author: Author; onClose:
       dates: form.dates.trim(),
       place: form.place.trim(),
       summary: form.summary.trim(),
-      bio: form.bio.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean),
+      bio: normalizeBio(form.bio),
       sources,
     });
     onClose();
@@ -58,7 +77,7 @@ export function AuthorTextEditor({ author, onClose }: { author: Author; onClose:
         <label>{t.textDates}<input {...field("dates")} /></label>
         <label>{t.textPlace}<input {...field("place")} /></label>
         <label>{t.textSummary}<textarea rows={3} {...field("summary")} /></label>
-        <label>{t.textBio}<textarea rows={10} {...field("bio")} /><small>{t.textBioHint}</small></label>
+        <label>{t.textBio}<textarea rows={10} {...field("bio")} onPaste={pasteBio} /><small>{t.textBioHint}</small></label>
         <label>{t.textSources}<textarea rows={3} inputMode="url" {...field("sources")} /><small>{t.textSourcesHint}</small></label>
         {problem && <p className="admin-pictures-note is-error" role="alert">{problem}</p>}
         <div className="crop-editor-actions">

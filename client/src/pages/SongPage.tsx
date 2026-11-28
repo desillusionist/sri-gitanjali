@@ -912,7 +912,16 @@ function SongPageContent() {
     );
   }
 
-  const copySong = async (format: "plain" | "markdown") => {
+  const copySong = async (format: "link" | "plain" | "markdown") => {
+    if (format === "link") {
+      try {
+        await navigator.clipboard.writeText(songShareLink());
+        toast.success(copy.song.sharedLinkCopied);
+      } catch {
+        toast.error(copy.song.copyFailed);
+      }
+      return;
+    }
     const plainText = [
       song.title,
       song.poet ?? "",
@@ -949,7 +958,8 @@ function SongPageContent() {
     }
   };
 
-  const shareSong = async (format: "link" | "plain" | "markdown") => {
+  /** A link to this song as it is shown now: open translations, second language and ornaments. */
+  const songShareLink = () => {
     const verseIds = song.verses.map((verse) => verse.id);
     const openTranslationIds = song.verses.filter((verse) => verse.translation && isVerseTranslationVisible(verse.id)).map((verse) => verse.id);
     const translatedCount = song.verses.filter((verse) => verse.translation).length;
@@ -960,7 +970,11 @@ function SongPageContent() {
       areOrnamentsHidden: areSecondaryOrnamentsHidden,
     }, verseIds).toString();
     url.hash = "";
-    const link = url.toString();
+    return url.toString();
+  };
+
+  const shareSong = async (format: "link" | "plain" | "markdown") => {
+    const link = songShareLink();
     const text = format === "link" ? link : buildSongShareText({
       title: song.title,
       poet: song.poet,
@@ -1319,7 +1333,7 @@ function SongPageContent() {
             <span className="reader-panel-space" aria-hidden="true" />
             <Tooltip><TooltipTrigger asChild><button className={`reader-panel-action-button ${favorite ? "is-favorite" : ""}`} type="button" onClick={toggleSongFavorite} aria-label={favorite ? copy.song.removeFavorite : copy.song.addFavorite} aria-pressed={favorite}>{favorite ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}</button></TooltipTrigger><TooltipContent side="bottom">{favorite ? copy.song.removeFavorite : copy.song.addFavorite}</TooltipContent></Tooltip>
             <span className="reader-panel-space" aria-hidden="true" />
-            <DropdownMenu><Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><button className="reader-panel-action-button" type="button" aria-label={copy.song.copyLabel}><Copy size={16} aria-hidden="true" /></button></DropdownMenuTrigger></TooltipTrigger><TooltipContent side="bottom">{copy.song.copyLabel}</TooltipContent></Tooltip><DropdownMenuContent className="reader-menu" align="end" side="bottom" sideOffset={7}><DropdownMenuItem className="reader-menu-item" onSelect={() => void copySong("plain")}>{copy.song.copyPlainText}</DropdownMenuItem><DropdownMenuItem className="reader-menu-item" onSelect={() => void copySong("markdown")}>{copy.song.copyMarkdownText}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+            <DropdownMenu><Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><button className="reader-panel-action-button" type="button" aria-label={copy.song.copyLabel}><Copy size={16} aria-hidden="true" /></button></DropdownMenuTrigger></TooltipTrigger><TooltipContent side="bottom">{copy.song.copyLabel}</TooltipContent></Tooltip><DropdownMenuContent className="reader-menu" align="end" side="bottom" sideOffset={7}><DropdownMenuItem className="reader-menu-item" onSelect={() => void copySong("link")}>{copy.song.shareLink}</DropdownMenuItem><DropdownMenuItem className="reader-menu-item" onSelect={() => void copySong("plain")}>{copy.song.copyPlainText}</DropdownMenuItem><DropdownMenuItem className="reader-menu-item" onSelect={() => void copySong("markdown")}>{copy.song.copyMarkdownText}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
             <span className="reader-panel-space" aria-hidden="true" />
             <DropdownMenu><Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><button className="reader-panel-action-button" type="button" aria-label={copy.song.shareLabel}><Share2 size={16} aria-hidden="true" /></button></DropdownMenuTrigger></TooltipTrigger><TooltipContent side="bottom">{copy.song.shareDescription}</TooltipContent></Tooltip><DropdownMenuContent className="reader-menu" align="end" side="bottom" sideOffset={7}><DropdownMenuItem className="reader-menu-item" onSelect={() => void shareSong("link")}>{copy.song.shareLink}</DropdownMenuItem><DropdownMenuItem className="reader-menu-item" onSelect={() => void shareSong("plain")}>{copy.song.copyPlainText}</DropdownMenuItem><DropdownMenuItem className="reader-menu-item" onSelect={() => void shareSong("markdown")}>{copy.song.copyMarkdownText}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
             <span className="reader-panel-space" aria-hidden="true" /><span className="reader-panel-divider" aria-hidden="true" /><span className="reader-panel-space" aria-hidden="true" />
