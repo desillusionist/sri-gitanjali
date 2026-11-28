@@ -1,7 +1,7 @@
 /** The admin's bar, shown only when signed in: unpublished changes, Publish, a new note, and signing out. */
 
-import { useState } from "react";
-import { CloudUpload, ExternalLink, LogOut, Plus, RotateCw, Undo2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CloudUpload, ExternalLink, GripVertical, LogOut, Plus, RotateCw, Undo2 } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "@/i18n/LanguageContext";
 import { adoptFaceOverrides, discardDrafts, draftCount, getDrafts, useDrafts } from "@/lib/admin/drafts";
@@ -14,6 +14,88 @@ import { NoteEditor, openNoteEditor } from "./NoteEditor";
 import { TranslationEditor } from "./TranslationEditor";
 import { RecordingsEditor } from "./RecordingsEditor";
 
+const POSITION_KEY = "kirtan-guide.admin-bar-position";
+type BarPosition = { left: number; top: number };
+
+function readPosition(): BarPosition | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(POSITION_KEY) ?? "null");
+    return saved && Number.isFinite(saved.left) && Number.isFinite(saved.top) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the bar fully on screen. */
+function clampPosition(position: BarPosition, bar: HTMLElement): BarPosition {
+  const margin = 8;
+  const maxLeft = Math.max(margin, window.innerWidth - bar.offsetWidth - margin);
+  const maxTop = Math.max(margin, window.innerHeight - bar.offsetHeight - margin);
+  return {
+    left: Math.round(Math.min(Math.max(position.left, margin), maxLeft)),
+    top: Math.round(Math.min(Math.max(position.top, margin), maxTop)),
+  };
+}
+
+/** The bar can be dragged by its grip to anywhere on screen; the place is remembered, and a double tap on the grip puts it back. */
+function useDraggableBar() {
+  const barRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<BarPosition | null>(readPosition);
+  const dragRef = useRef<{ pointerId: number; dx: number; dy: number } | null>(null);
+
+  useEffect(() => {
+    if (!position) return;
+    const keepOnScreen = () => {
+      const bar = barRef.current;
+      if (!bar) return;
+      setPosition((current) => {
+        if (!current) return current;
+        const next = clampPosition(current, bar);
+        return next.left === current.left && next.top === current.top ? current : next;
+      });
+    };
+    keepOnScreen();
+    window.addEventListener("resize", keepOnScreen);
+    return () => window.removeEventListener("resize", keepOnScreen);
+  }, [position !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = (next: BarPosition | null) => {
+    try {
+      if (next) localStorage.setItem(POSITION_KEY, JSON.stringify(next));
+      else localStorage.removeItem(POSITION_KEY);
+    } catch { /* the place is just not remembered */ }
+  };
+
+  const handleProps = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      const bar = barRef.current;
+      if (!bar || (event.pointerType === "mouse" && event.button !== 0)) return;
+      const rect = bar.getBoundingClientRect();
+      dragRef.current = { pointerId: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      const drag = dragRef.current;
+      const bar = barRef.current;
+      if (!drag || !bar || drag.pointerId !== event.pointerId) return;
+      setPosition(clampPosition({ left: event.clientX - drag.dx, top: event.clientY - drag.dy }, bar));
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+      if (dragRef.current?.pointerId !== event.pointerId) return;
+      dragRef.current = null;
+      setPosition((current) => { save(current); return current; });
+    },
+    onPointerCancel: () => { dragRef.current = null; },
+    onDoubleClick: () => { setPosition(null); save(null); },
+  };
+
+  const style: React.CSSProperties | undefined = position
+    ? { left: position.left, top: position.top, right: "auto", bottom: "auto" }
+    : undefined;
+  return { barRef, style, handleProps };
+}
+
 export function AdminBar() {
   const { copy } = useTranslation();
   const t = copy.admin;
@@ -24,6 +106,7 @@ export function AdminBar() {
   const [busy, setBusy] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const deploy = useDeployState();
+  const { barRef, style, handleProps } = useDraggableBar();
   if (!session) return null;
 
   if (session.canPush !== true) {
@@ -55,7 +138,8 @@ export function AdminBar() {
 
   return (
     <>
-      <div className="admin-bar" role="region" aria-label={t.barLabel}>
+      <div className="admin-bar" role="region" aria-label={t.barLabel} ref={barRef} style={style}>
+        <span className="admin-bar-grip" title={t.moveBar} aria-hidden="true" {...handleProps}><GripVertical size={16} /></span>
         <Link href="/admin" className="admin-bar-who" title={session.login}>
           {session.avatarUrl && <img src={session.avatarUrl} alt="" />}
           <span>{t.admin}</span>

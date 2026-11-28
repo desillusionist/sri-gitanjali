@@ -32,7 +32,7 @@ import {
 import { useRecentSearches } from "@/hooks/useRecentSearches";
 import { useSecondarySearch } from "@/hooks/useSecondarySearch";
 import { availableSecondaryTranslationLanguages, usesStaticSecondaryTranslation } from "@/lib/secondaryTranslations";
-import { ArrowUpRight, ArrowDownAZ, BookOpen, Clock3, DatabaseZap, LibraryBig, Loader2, Search, Sparkles, Trash2, Volume2, X } from "lucide-react";
+import { ArrowUpRight, ArrowDownAZ, BookOpen, ChevronDown, Clock3, DatabaseZap, LibraryBig, Loader2, Search, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { useTranslation } from "@/i18n/LanguageContext";
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type TouchEvent } from "react";
 import { Link } from "wouter";
@@ -469,12 +469,27 @@ function LibraryHome() {
                                   onClick={() => toggleCategoryExpansion(category.id)}
                                 >
                                   <span>{category.songs.length} {copy.library.songCount}</span>
+                                  <ChevronDown className="category-count-chevron" size={15} aria-hidden="true" />
                                 </button>
                               ) : <span className="category-song-count">{category.songs.length} {copy.library.songCount}</span>}
                             </header>
                             <div className="song-list" id={songListId}>
                               {visibleSongs.map((song) => <SongListItem song={song} query={filters.query} secondary={secondarySearch.lookup} secondaryLanguage={secondarySearchLanguage} key={song.id} />)}
                             </div>
+                            {canExpand && (
+                              <button
+                                className="category-expand-toggle"
+                                type="button"
+                                aria-controls={songListId}
+                                aria-expanded={isExpanded}
+                                aria-label={(isExpanded ? copy.library.collapseCategory : copy.library.expandCategory)
+                                  .replace("{category}", category.name)
+                                  .replace("{count}", String(category.songs.length))}
+                                onClick={() => toggleCategoryExpansion(category.id)}
+                              >
+                                <ChevronDown size={26} strokeWidth={2.4} aria-hidden="true" />
+                              </button>
+                            )}
                           </section>
                         );
                       })()

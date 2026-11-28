@@ -62,6 +62,7 @@ export const translations = {
       goToVaisnavas: "Go to the Vaiṣṇavas →",
       goToNotesReview: "Notes in other languages, for native speakers to review →",
       barLabel: "Admin tools",
+      moveBar: "Drag to move · double-tap to put back",
       pending: "{count} to publish",
       noPending: "No changes",
       waiting: "Published · the site updates in about 2 minutes",
