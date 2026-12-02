@@ -40,7 +40,7 @@ export function AppShell({ children }: AppShellProps) {
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
                 <button className="brand-lockup" type="button" aria-label={copy.navigation.openMenu}>
-                  <img className="brand-mark" src={brandAssets.mark} alt="" />
+                  <img className="brand-mark" src={brandAssets.mark} width={96} height={96} alt="" />
                   <span className="brand-name" translate="no">Kīrtan<br />Guide</span>
                   <ChevronDown className="brand-menu-chevron" aria-hidden="true" size={15} strokeWidth={1.8} />
                 </button>

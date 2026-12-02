@@ -12,7 +12,7 @@
  * Precaching tolerates a missing file, so one absent asset never disables
  * offline use.
  */
-const CACHE_NAME = "kirtan-guide-v8";
+const CACHE_NAME = "kirtan-guide-v9";
 // "/" locally, "/sri-gitanjali/" on GitHub Pages.
 const BASE = new URL(self.registration.scope).pathname;
 const PRECACHE = [
@@ -21,10 +21,12 @@ const PRECACHE = [
   "manus-storage/songs_577f33d4.json",
   "manus-storage/ru_user_updates_cd7dcc2b.json",
   "manus-storage/PalakaNew_e7867ee6.otf",
-  "manus-storage/kirtan-guide-peacock-plume_09e0a26b.png",
+  "manus-storage/kirtan-guide-peacock-plume-96_09e0a26b.webp",
+  "manus-storage/kirtan-guide-peacock-plume-64_09e0a26b.png",
   "manus-storage/kirtan-guide-icon-192.png",
   "manus-storage/kirtan-guide-icon-512.png",
-  "manus-storage/nabadwip-temple02-hero_14e93d5b.webp",
+  "manus-storage/nabadwip-temple02-hero-720_14e93d5b.webp",
+  "manus-storage/nabadwip-temple02-hero-992_14e93d5b.webp",
   "manus-storage/author-bhaktivinod-thakur.webp",
   "manus-storage/author-sridhar-maharaj.webp",
   "manus-storage/author-govinda-maharaj.webp",

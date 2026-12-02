@@ -17,6 +17,9 @@ export const SECONDARY_TRANSLATION_PACKAGE_URLS = {
 } as const;
 
 export const brandAssets = {
-  mark: STORAGE + "kirtan-guide-peacock-plume_09e0a26b.png",
-  libraryHero: STORAGE + "nabadwip-temple02-hero_14e93d5b.webp",
+  // Shown at about 38 px: a 96 px copy (the 1920 px original stays for the app icons).
+  mark: STORAGE + "kirtan-guide-peacock-plume-96_09e0a26b.webp",
+  // 720 px for phones, 992 px (the original's size, re-encoded) for wider screens.
+  libraryHero: STORAGE + "nabadwip-temple02-hero-992_14e93d5b.webp",
+  libraryHeroSmall: STORAGE + "nabadwip-temple02-hero-720_14e93d5b.webp",
 } as const;

@@ -265,7 +265,16 @@ function LibraryHome() {
           <p className="header-lede">{copy.library.lede}</p>
         </div>
         <div className="hero-art" role="img" aria-label={copy.library.heroAlt}>
-          <img src={brandAssets.libraryHero} alt="" />
+          <img
+            src={brandAssets.libraryHero}
+            srcSet={`${brandAssets.libraryHeroSmall} 720w, ${brandAssets.libraryHero} 992w`}
+            sizes="(max-width: 760px) 92vw, 46vw"
+            width={992}
+            height={1071}
+            fetchPriority="high"
+            decoding="async"
+            alt=""
+          />
         </div>
       </header>
 
