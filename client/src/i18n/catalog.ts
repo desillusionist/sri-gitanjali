@@ -6,6 +6,7 @@
 export const translations = {
   en: {
     navigation: {
+      skipToContent: "Skip to content",
       library: "Library",
       search: "Search",
       favorites: "Favorites",

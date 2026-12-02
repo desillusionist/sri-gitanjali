@@ -34,6 +34,19 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="app-shell">
+      {/* First stop for keyboard users: straight past the navigation to the page itself. */}
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          const main = document.getElementById("main-content");
+          main?.focus();
+          main?.scrollIntoView({ block: "start" });
+        }}
+      >
+        {copy.navigation.skipToContent}
+      </a>
       <header className="reading-rail" aria-label={copy.navigation.mainLabel}>
         <DropdownMenu open={isBrandMenuOpen} onOpenChange={setIsBrandMenuOpen}>
           <Tooltip>
@@ -107,7 +120,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
 
-      <main className="app-main">{children}</main>
+      <main className="app-main" id="main-content" tabIndex={-1}>{children}</main>
       <AdminBar />
     </div>
   );

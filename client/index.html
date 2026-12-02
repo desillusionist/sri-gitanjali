@@ -16,6 +16,14 @@
     <meta name="apple-mobile-web-app-title" content="Kīrtan Guide" />
     <link rel="apple-touch-icon" href="/manus-storage/kirtan-guide-icon-192.png" />
     <title>Kīrtan Guide</title>
+    <script>
+      // The colour theme before the first paint (see lib/theme.ts), so a phone in dark mode never flashes light.
+      try {
+        var theme = localStorage.getItem("kirtan-guide.theme");
+        if (!theme && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) theme = "arati";
+        if (theme && theme !== "saffron") document.documentElement.dataset.theme = theme;
+      } catch (error) {}
+    </script>
   </head>
 
   <body>
