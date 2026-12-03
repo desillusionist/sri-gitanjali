@@ -628,6 +628,9 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .verse-translation-marker:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0.2rem; }
 .verse-copy { max-width: 48rem; }
 .transliteration { margin: 0.06rem 0; font-family: "PalakaNew", "Charis SIL", Georgia, serif; font-size: calc(clamp(1.38rem, 2.1vw, 1.75rem) + var(--reading-font-size-adjustment, 0rem)); font-weight: 400; font-synthesis: none; letter-spacing: -0.014em; line-height: var(--reading-line-height, 1.12); }
+/* PalakaNew has no Cyrillic: the verses in Cyrillic use Charis SIL, made for letters with stacked diacritics. */
+.transliteration.is-cyrillic, .teleprompter-line.is-cyrillic { font-family: "Charis SIL", Georgia, serif; letter-spacing: 0; }
+.reading-script-toggle span { font-family: "Charis SIL", Georgia, serif; }
 .transliteration.is-indented { padding-left: clamp(0.8rem, 3vw, 2.2rem); color: var(--saffron-deep); }
 /* The text-size buttons scale translations too, a little more gently than the verse. */
 .translation { max-width: 51ch; margin: 1.05rem 0 0 0.18rem; padding: 0.05rem 0 0.08rem 0.92rem; border-left: 2px solid rgba(var(--saffron-rgb), 0.28); color: var(--translation-ink); font-size: calc(0.94rem + var(--reading-font-size-adjustment, 0rem) * 0.6); font-style: italic; white-space: pre-line; line-height: 1.68; }

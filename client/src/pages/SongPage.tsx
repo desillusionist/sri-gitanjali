@@ -33,6 +33,7 @@ import { openTranslationEditor } from "@/components/admin/TranslationEditor";
 import { openRecordingsEditor } from "@/components/admin/RecordingsEditor";
 import { useDrafts } from "@/lib/admin/drafts";
 import { useIsAdmin } from "@/lib/admin/session";
+import { toCyrillic, type VerseScript } from "@/lib/cyrillic";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useRoute } from "wouter";
 import { AuthorChip } from "@/components/AuthorChip";
@@ -131,6 +132,8 @@ function getSoundCloudPlayerUrl(embedHtml: unknown) {
 
 type ReadingPreferences = {
   areTranslationsShown: boolean;
+  /** The verses in Latin transliteration (default) or in scholarly Cyrillic. */
+  verseScript?: VerseScript;
   areSecondaryOrnamentsHidden: boolean;
   readingFontSizeStep: number;
   readingLineHeightStep: number;
@@ -202,6 +205,7 @@ function readReadingPreferences(): ReadingPreferences {
     return {
       areTranslationsShown: typeof parsed.areTranslationsShown === "boolean" ? parsed.areTranslationsShown : true,
       areSecondaryOrnamentsHidden: typeof parsed.areSecondaryOrnamentsHidden === "boolean" ? parsed.areSecondaryOrnamentsHidden : false,
+      verseScript: parsed.verseScript === "cyrillic" ? "cyrillic" : "latin",
       readingFontSizeStep: fontSizeStep,
       readingLineHeightStep: lineHeightStep,
       teleprompterScrollSpeed: scrollSpeed,
@@ -225,6 +229,7 @@ function SongMatchText({
   activeMatchId,
   registerMatch,
   matchIndexOffset = 0,
+  display = (text) => text,
 }: {
   value: string;
   query: string;
@@ -233,13 +238,15 @@ function SongMatchText({
   activeMatchId: string | null;
   registerMatch: (matchId: string) => (element: HTMLElement | null) => void;
   matchIndexOffset?: number;
+  /** How the text is shown (the verses in Cyrillic); matching stays on the stored text. */
+  display?: (text: string) => string;
 }) {
   const fieldMatches = matchesByField.get(fieldId) ?? [];
 
   return getHighlightParts(value, query).map((part, index) => {
-    if (!part.isMatch) return <span key={`${fieldId}:text:${index}`}>{part.text}</span>;
+    if (!part.isMatch) return <span key={`${fieldId}:text:${index}`}>{display(part.text)}</span>;
     const match = fieldMatches[(part.matchIndex ?? 0) + matchIndexOffset];
-    if (!match) return <span key={`${fieldId}:fallback:${index}`}>{part.text}</span>;
+    if (!match) return <span key={`${fieldId}:fallback:${index}`}>{display(part.text)}</span>;
 
     return (
       <mark
@@ -248,7 +255,7 @@ function SongMatchText({
         key={match.id}
         ref={registerMatch(match.id)}
       >
-        {part.text}
+        {display(part.text)}
       </mark>
     );
   });
@@ -311,6 +318,8 @@ function SongPageContent() {
   /** A shared link's second language and ornament setting are shown for this visit, not saved as the reader's own. */
   const sharedViewRef = useRef<{ songId: string; secondaryLanguage?: SecondaryTranslationLanguage | null; areOrnamentsHidden?: boolean } | null>(null);
   const [areSecondaryOrnamentsHidden, setAreSecondaryOrnamentsHidden] = useState(initialReadingPreferences.areSecondaryOrnamentsHidden);
+  const [verseScript, setVerseScript] = useState<VerseScript>(initialReadingPreferences.verseScript ?? "latin");
+  const showVerse = verseScript === "cyrillic" ? toCyrillic : undefined;
   const [readingFontSizeStep, setReadingFontSizeStep] = useState(initialReadingPreferences.readingFontSizeStep);
   const [readingLineHeightStep, setReadingLineHeightStep] = useState(initialReadingPreferences.readingLineHeightStep);
   const [isTeleprompterOpen, setIsTeleprompterOpen] = useState(false);
@@ -581,6 +590,7 @@ function SongPageContent() {
       window.localStorage.setItem(READING_PREFERENCES_STORAGE_KEY, JSON.stringify({
         areTranslationsShown,
         areSecondaryOrnamentsHidden: sharedViewRef.current?.areOrnamentsHidden === areSecondaryOrnamentsHidden ? initialReadingPreferences.areSecondaryOrnamentsHidden : areSecondaryOrnamentsHidden,
+        verseScript,
         readingFontSizeStep,
         readingLineHeightStep,
         teleprompterScrollSpeed,
@@ -594,7 +604,7 @@ function SongPageContent() {
     } catch {
       // Reading remains fully functional when browser storage is unavailable.
     }
-  }, [areSecondaryOrnamentsHidden, areTranslationsShown, isManualTeleprompterScrollPace, isManualTeleprompterSlideshowPace, readingFontSizeStep, readingLineHeightStep, secondaryTranslationLanguage, teleprompterFontScale, teleprompterScrollDensity, teleprompterScrollSpeed, teleprompterSlideshowSpeed]);
+  }, [areSecondaryOrnamentsHidden, areTranslationsShown, verseScript, isManualTeleprompterScrollPace, isManualTeleprompterSlideshowPace, readingFontSizeStep, readingLineHeightStep, secondaryTranslationLanguage, teleprompterFontScale, teleprompterScrollDensity, teleprompterScrollSpeed, teleprompterSlideshowSpeed]);
 
   useEffect(() => {
     if (!isReaderPanelOpen) return;
@@ -1018,7 +1028,8 @@ function SongPageContent() {
   const bookId = songBook(song.id);
   const book = bookId ? HOLY_NAMES.find((entry) => entry.id === bookId) : undefined;
   // Verses are Bengali or Sanskrit in Latin letters: tagged so, and kept out of machine translation.
-  const verseLang = songLanguageInfo ? `${songLanguageInfo.lang}-Latn` : undefined;
+  const verseLang = songLanguageInfo ? `${songLanguageInfo.lang}-${verseScript === "cyrillic" ? "Cyrl" : "Latn"}` : undefined;
+  const verseScriptClass = verseScript === "cyrillic" ? " is-cyrillic" : "";
   const toggleSongFavorite = () => {
     toggleFavorite(song.id);
     toast.success(favorite ? copy.song.removedFavorite : copy.song.addedFavorite);
@@ -1287,7 +1298,7 @@ function SongPageContent() {
                   <section className="teleprompter-shloka" key={verse.id}>
                     <span className="teleprompter-verse-number" aria-label={`${copy.song.verse} ${verse.originalVerseNumber}`}>{String(verseIndex + 1).padStart(2, "0")}</span>
                     <div>
-                      {verse.lines.map((line, lineIndex) => <p className={`teleprompter-line ${line.isIndented ? "is-indented" : ""}`} key={line.id} lang={verseLang} translate="no"><WordForWordText value={line.transliteration} songTitle={song.title} verseNumber={verse.originalVerseNumber} songId={song.id} verseId={verse.id} contextValue={verse.lines.map((verseLine) => verseLine.transliteration).join("\n")} sourceContextValue={verse.sourceContextValue} contextOffset={verse.lines.slice(0, lineIndex).reduce((offset, verseLine) => offset + verseLine.transliteration.length + 1, 0)} /></p>)}
+                      {verse.lines.map((line, lineIndex) => <p className={`teleprompter-line ${line.isIndented ? "is-indented" : ""}${verseScriptClass}`} key={line.id} lang={verseLang} translate="no"><WordForWordText value={line.transliteration} songTitle={song.title} verseNumber={verse.originalVerseNumber} songId={song.id} verseId={verse.id} contextValue={verse.lines.map((verseLine) => verseLine.transliteration).join("\n")} sourceContextValue={verse.sourceContextValue} contextOffset={verse.lines.slice(0, lineIndex).reduce((offset, verseLine) => offset + verseLine.transliteration.length + 1, 0)} display={showVerse} /></p>)}
                     </div>
                   </section>
                 ))}
@@ -1299,7 +1310,7 @@ function SongPageContent() {
               <section className="teleprompter-slideshow-verse" aria-live="polite">
                 <span className="teleprompter-verse-number" aria-label={`${copy.song.verse} ${slideshowVerse.originalVerseNumber}`}>{String(slideshowVerseIndex + 1).padStart(2, "0")}</span>
                 <div>
-                  {slideshowVerse.lines.map((line, lineIndex) => <p className={`teleprompter-line ${line.isIndented ? "is-indented" : ""}`} key={line.id} lang={verseLang} translate="no"><WordForWordText value={line.transliteration} songTitle={song.title} verseNumber={slideshowVerse.originalVerseNumber} songId={song.id} verseId={slideshowVerse.id} contextValue={slideshowVerse.lines.map((verseLine) => verseLine.transliteration).join("\n")} sourceContextValue={slideshowVerse.sourceContextValue} contextOffset={slideshowVerse.lines.slice(0, lineIndex).reduce((offset, verseLine) => offset + verseLine.transliteration.length + 1, 0)} /></p>)}
+                  {slideshowVerse.lines.map((line, lineIndex) => <p className={`teleprompter-line ${line.isIndented ? "is-indented" : ""}${verseScriptClass}`} key={line.id} lang={verseLang} translate="no"><WordForWordText value={line.transliteration} songTitle={song.title} verseNumber={slideshowVerse.originalVerseNumber} songId={song.id} verseId={slideshowVerse.id} contextValue={slideshowVerse.lines.map((verseLine) => verseLine.transliteration).join("\n")} sourceContextValue={slideshowVerse.sourceContextValue} contextOffset={slideshowVerse.lines.slice(0, lineIndex).reduce((offset, verseLine) => offset + verseLine.transliteration.length + 1, 0)} display={showVerse} /></p>)}
                 </div>
                 <output className="teleprompter-slide-position" aria-live="polite">{copy.song.teleprompterSlidePosition.replace("{current}", String(slideshowVerseIndex + 1)).replace("{total}", String(displayedVerses.length))}</output>
               </section>
@@ -1326,6 +1337,7 @@ function SongPageContent() {
             <Tooltip><TooltipTrigger asChild><button type="button" className="reading-step-button" onClick={() => adjustReadingLineHeight(1)} disabled={readingLineHeightStep === READING_LINE_HEIGHTS.length - 1} aria-label={copy.song.increaseLineSpacing}><span className="line-spacing-glyph is-loose" aria-hidden="true"><i /><i /><i /></span></button></TooltipTrigger><TooltipContent side="bottom">{copy.song.increaseLineSpacing}</TooltipContent></Tooltip>
             <span className="reader-panel-space" aria-hidden="true" /><span className="reader-panel-divider" aria-hidden="true" /><span className="reader-panel-space" aria-hidden="true" />
             <Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle ${areSecondaryOrnamentsHidden ? "is-active" : ""}`} type="button" onClick={() => setAreSecondaryOrnamentsHidden((current) => !current)} aria-pressed={areSecondaryOrnamentsHidden} aria-label={areSecondaryOrnamentsHidden ? copy.song.showSecondaryOrnaments : copy.song.hideSecondaryOrnaments}><span aria-hidden="true">()</span></button></TooltipTrigger><TooltipContent side="bottom">{areSecondaryOrnamentsHidden ? copy.song.showSecondaryOrnaments : copy.song.secondaryOrnamentsDescription}</TooltipContent></Tooltip>
+            <span className="reader-panel-space" aria-hidden="true" /><Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle reading-script-toggle ${verseScript === "cyrillic" ? "is-active" : ""}`} type="button" onClick={() => setVerseScript((current) => current === "cyrillic" ? "latin" : "cyrillic")} aria-pressed={verseScript === "cyrillic"} aria-label={copy.song.cyrillicVerses}><span aria-hidden="true" lang="ru">Я</span></button></TooltipTrigger><TooltipContent side="bottom">{verseScript === "cyrillic" ? copy.song.latinVersesDescription : copy.song.cyrillicVersesDescription}</TooltipContent></Tooltip>
             {hasTranslations && <><span className="reader-panel-space" aria-hidden="true" /><Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle ${areTranslationsShown ? "is-active" : ""}`} type="button" onClick={() => setAllTranslationsVisibility(!areTranslationsShown)} aria-pressed={areTranslationsShown} aria-label={areTranslationsShown ? copy.song.hideAllTranslations : copy.song.showAllTranslations}><Languages size={15} aria-hidden="true" /></button></TooltipTrigger><TooltipContent side="bottom">{areTranslationsShown ? copy.song.hideAllTranslations : copy.song.translationsDescription}</TooltipContent></Tooltip></>}
             {hasTranslations && <><span className="reader-panel-space" aria-hidden="true" /><DropdownMenu><Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><button className={`reader-panel-action-button reader-language-button ${selectedSecondaryLanguage ? "is-active" : ""}`} type="button" aria-label={copy.song.secondaryTranslationsLabel}><Languages size={15} aria-hidden="true" /><span className="reader-language-code" aria-hidden="true">{selectedSecondaryLanguage?.code.toUpperCase() ?? "A"}</span></button></DropdownMenuTrigger></TooltipTrigger><TooltipContent side="bottom">{copy.song.secondaryTranslationsDescription}</TooltipContent></Tooltip><DropdownMenuContent className="reader-menu secondary-language-menu" align="end" side="bottom" sideOffset={7}><DropdownMenuItem className={`reader-menu-item ${!secondaryTranslationLanguage ? "is-selected" : ""}`} onSelect={() => setSecondaryTranslationLanguage(null)}>{copy.song.secondaryTranslationsNone}</DropdownMenuItem>{availableSecondaryTranslationLanguages.map((language) => <DropdownMenuItem className={`reader-menu-item ${language.code === secondaryTranslationLanguage ? "is-selected" : ""}`} key={language.code} onSelect={() => setSecondaryTranslationLanguage(language.code)}><span lang={language.lang}>{language.name}</span><small>{isDraftSecondaryTranslation(language.code) ? copy.song.secondaryTranslationsDraftLabel.replace("{language}", language.label) : language.label}</small></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></>}
             <span className="reader-panel-space" aria-hidden="true" /><span className="reader-panel-divider" aria-hidden="true" /><span className="reader-panel-space" aria-hidden="true" />
@@ -1561,7 +1573,7 @@ function SongPageContent() {
                 )}
                 <div className="verse-copy">
                   {verse.lines.map((line, lineIndex) => (
-                    <p className={`transliteration ${line.isIndented ? "is-indented" : ""}`} key={line.id} lang={verseLang} translate="no">
+                    <p className={`transliteration ${line.isIndented ? "is-indented" : ""}${verseScriptClass}`} key={line.id} lang={verseLang} translate="no">
                       <WordForWordText
                         value={line.transliteration}
                         songTitle={song.title}
@@ -1570,9 +1582,11 @@ function SongPageContent() {
                         verseId={verse.id}
                         contextValue={verse.lines.map((verseLine) => verseLine.transliteration).join("\n")}
                         sourceContextValue={verse.sourceContextValue} contextOffset={verse.lines.slice(0, lineIndex).reduce((offset, verseLine) => offset + verseLine.transliteration.length + 1, 0)}
+                        display={showVerse}
                         renderText={(text, offset) => (
                           <SongMatchText
                             value={text}
+                            display={showVerse}
                             query={query}
                             fieldId={`line:${line.id}`}
                             matchesByField={matchesByField}

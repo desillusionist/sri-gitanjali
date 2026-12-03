@@ -46,9 +46,11 @@ type WordForWordTextProps = {
   contextOffset?: number;
   sourceContextValue?: string;
   renderText?: (value: string, sourceOffset: number) => ReactNode;
+  /** How the words are shown (the verses in Cyrillic); the glossary is looked up on the stored text. */
+  display?: (text: string) => string;
 };
 
-export function WordForWordText({ value, songTitle, verseNumber, songId, verseId, contextValue, contextOffset, sourceContextValue, renderText = (text) => text }: WordForWordTextProps) {
+export function WordForWordText({ value, songTitle, verseNumber, songId, verseId, contextValue, contextOffset, sourceContextValue, display = (text) => text, renderText = (text) => display(text) }: WordForWordTextProps) {
   const wordForWord = useWordForWord();
   const segments = wordForWord?.getWordForWordSegments(value, { songTitle, verseNumber, songId, verseId, contextValue, contextOffset, sourceContextValue }) ?? [{ text: value, entries: [] }];
   let sourceOffset = 0;
@@ -58,7 +60,7 @@ export function WordForWordText({ value, songTitle, verseNumber, songId, verseId
         const offset = sourceOffset;
         sourceOffset += segment.text.length;
         return segment.entries.length ? (
-          <WordForWordTrigger key={`${segment.text}-${index}`} text={segment.text} tooltipText={segment.tooltipText} entries={segment.entries} source={segment.source}>
+          <WordForWordTrigger key={`${segment.text}-${index}`} text={segment.text} tooltipText={display(segment.tooltipText ?? segment.text)} entries={segment.entries} source={segment.source}>
             {renderText(segment.text, offset)}
           </WordForWordTrigger>
         ) : <span key={`${segment.text}-${index}`}>{renderText(segment.text, offset)}</span>;
