@@ -496,8 +496,13 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .reading-visibility-toggle { display: grid; flex: 0 0 auto; width: clamp(1.45rem, 5vw, 1.86rem); height: clamp(1.45rem, 5vw, 1.86rem); place-items: center; color: var(--ink-soft); border: 1px solid var(--hairline); background: rgba(var(--paper-rgb), 0.66); font-size: 0.86rem; font-weight: 700; line-height: 1; transition: color 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
 /* On touch screens the reading tools get finger-sized targets (about 42 px); the toolbar wraps onto two rows. */
 @media (pointer: coarse) {
-  .reader-panel-action-button, .reading-step-button, .reading-visibility-toggle { width: 2.6rem; height: 2.6rem; }
-  .reader-panel-toolbar { row-gap: 0.5rem; column-gap: 0.12rem; }
+  /* Phones: the reading tools stay compact (half their earlier 2.6rem), icons scaled to fit. */
+  .reader-panel-action-button, .reading-step-button, .reading-visibility-toggle { width: 1.3rem; height: 1.3rem; font-size: 0.7rem; }
+  .reader-panel-action-button svg, .reading-step-button svg, .reading-visibility-toggle svg { width: 0.8rem; height: 0.8rem; }
+  .reader-language-button { gap: 0; }
+  .reader-language-button svg { width: 0.6rem; height: 0.6rem; }
+  .reader-language-button .reader-language-code { font-size: 0.42rem; line-height: 1; }
+  .reader-panel-toolbar { row-gap: 0.35rem; column-gap: 0.12rem; }
 }
 .reading-visibility-toggle:hover { color: var(--saffron-deep); border-color: rgba(var(--saffron-rgb), 0.42); background: var(--saffron-tint); }
 .reading-visibility-toggle.is-active { color: var(--paper-cream); border-color: var(--saffron-deep); background: var(--saffron-deep); }
