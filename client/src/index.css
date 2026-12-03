@@ -1164,3 +1164,6 @@ html.has-player-dock [data-sonner-toaster] { bottom: 6.5rem !important; }
 .notes-review-kind li .is-missing p { color: #a3271b; }
 .notes-review-key { grid-column: 1 / -1; color: var(--ink-soft); font-family: ui-monospace, monospace; font-size: 0.72rem; }
 @media (max-width: 640px) { .notes-review-kind li { grid-template-columns: 1fr; } }
+.vaisnavas-add { margin-top: 1rem; }
+.vaisnava-row-draft { color: var(--saffron-deep); font-style: normal; font-weight: 600; }
+.admin-text-editor select { width: 100%; min-height: 2.4rem; padding: 0.4rem 0.6rem; border: 1px solid var(--hairline); border-radius: 0.4rem; color: var(--ink); background: var(--paper-bright); font: inherit; }

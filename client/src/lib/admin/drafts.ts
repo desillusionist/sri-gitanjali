@@ -6,7 +6,7 @@
  * Changes stay shown here until the rebuilt site carries them, then they are dropped.
  */
 import { useSyncExternalStore } from "react";
-import { AUTHORS, findAuthorById, registerDraftImage, type Author, type AuthorImage } from "@/lib/authors";
+import { AUTHORS, findAuthorById, isPublishedAuthor, registerDraftAuthors, registerDraftImage, type Author, type AuthorImage } from "@/lib/authors";
 import { HOLY_NAME_EDITS, type HolyNameEdit, type HolyNameLocalEdit } from "@/lib/holyNames";
 import { TRANSLATION_EDITS } from "@/lib/secondaryTranslations";
 import { EMPTY_RECORDING_EDITS, PUBLISHED_RECORDING_EDITS, setDraftRecordingEdits, soundCloudTrackPath, type RecordingEdits } from "@/lib/recordingEdits";
@@ -20,6 +20,8 @@ export type AuthorPictures = Pick<Author, "portrait" | "portraitLarge" | "face" 
 export const PICTURE_FIELDS = ["portrait", "portraitLarge", "face", "circle", "portraitInfo", "gallery", ...TEXT_FIELDS] as const;
 
 export type Drafts = {
+  /** New Vaiṣṇavas added on this device, as first saved; later text and picture changes are in `authors`. */
+  added: Record<string, Author>;
   authors: Record<string, AuthorPictures>;
   notes: Record<string, HolyNameEdit>;
   localNotes: Record<string, Record<string, HolyNameLocalEdit>>;
@@ -40,14 +42,14 @@ export type Drafts = {
 /** After publishing, changes stay shown here until the rebuilt site carries them, but no longer than this. */
 const SHOW_PUBLISHED_FOR_MS = 15 * 60 * 1000;
 
-const EMPTY: Drafts = { authors: {}, notes: {}, localNotes: {}, translations: {}, recordings: EMPTY_RECORDING_EDITS, removeFiles: [], dirty: false };
+const EMPTY: Drafts = { added: {}, authors: {}, notes: {}, localNotes: {}, translations: {}, recordings: EMPTY_RECORDING_EDITS, removeFiles: [], dirty: false };
 const STORAGE_KEY = "kirtan-guide:admin-drafts";
 const listeners = new Set<() => void>();
 
 function load(): Drafts {
   try {
     const stored = { ...EMPTY, ...JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") } as Drafts;
-    return { ...stored, recordings: { ...EMPTY_RECORDING_EDITS, ...stored.recordings } };
+    return { ...stored, added: stored.added ?? {}, recordings: { ...EMPTY_RECORDING_EDITS, ...stored.recordings } };
   } catch {
     return EMPTY;
   }
@@ -55,10 +57,12 @@ function load(): Drafts {
 
 let drafts: Drafts = typeof window === "undefined" ? EMPTY : load();
 setDraftRecordingEdits(drafts.recordings);
+registerDraftAuthors(Object.values(drafts.added));
 
 function save(next: Drafts) {
   drafts = next;
   setDraftRecordingEdits(next.recordings);
+  registerDraftAuthors(Object.values(next.added));
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
@@ -83,7 +87,8 @@ export function getDrafts() {
 const countIn = (byLanguage: Record<string, Record<string, unknown>> = {}) => Object.values(byLanguage).reduce((sum, items) => sum + Object.keys(items).length, 0);
 
 export function draftCount(value: Drafts) {
-  return Object.keys(value.authors).length + Object.keys(value.notes).length + countIn(value.localNotes) + countIn(value.translations) + recordingCount(value);
+  const newOnly = Object.keys(value.added ?? {}).filter((id) => !value.authors[id]).length;
+  return newOnly + Object.keys(value.authors).length + Object.keys(value.notes).length + countIn(value.localNotes) + countIn(value.translations) + recordingCount(value);
 }
 
 /** How many songs' recordings wait to be published. */
@@ -168,6 +173,9 @@ export async function initDrafts() {
   if (!drafts.dirty && (!drafts.publishedAt || Date.now() - drafts.publishedAt > SHOW_PUBLISHED_FOR_MS)) {
     if (draftCount(drafts) || drafts.removeFiles.length) save(EMPTY);
   }
+  // New Vaiṣṇavas the site now carries are published ones; their later changes compare as usual.
+  const added = Object.fromEntries(Object.entries(drafts.added ?? {}).filter(([id]) => !isPublishedAuthor(id)));
+  registerDraftAuthors(Object.values(added));
   const authors = { ...drafts.authors };
   for (const [id, pictures] of Object.entries(authors)) {
     const author = findAuthorById(id);
@@ -185,7 +193,7 @@ export async function initDrafts() {
     const left = Object.fromEntries(Object.entries(edits).filter(([key, text]) => text !== TRANSLATION_EDITS.languages[language]?.[key]));
     if (Object.keys(left).length) translations[language] = left;
   }
-  save({ ...drafts, authors, notes, localNotes, translations, recordings: settledRecordings(drafts.recordings) });
+  save({ ...drafts, added, authors, notes, localNotes, translations, recordings: settledRecordings(drafts.recordings) });
 
   try {
     const names = (await withStore("readonly", (store) => store.getAllKeys())) as string[];
@@ -324,6 +332,16 @@ export async function setMainPortrait(author: Author, src: string, frame: Face) 
   setPictures(author, next, [pictures.portrait, isReframe ? pictures.portraitLarge : undefined, isReframe ? undefined : src]);
 }
 
+/** What the admin gives for a new Vaiṣṇava; everything else (pictures, biography) is added on their page. */
+export type NewAuthor = Pick<Author, "name" | "role" | "dates" | "place" | "summary" | "group" | "names">;
+
+/** Adds a new Vaiṣṇava on this device, to be published with the other changes. Returns their page id. */
+export function addAuthor(id: string, fields: NewAuthor): string {
+  const author: Author = { id, names: fields.names, name: fields.name, dates: fields.dates, place: fields.place, role: fields.role, group: fields.group, summary: fields.summary, bio: [], sources: [] };
+  save({ ...drafts, added: { ...drafts.added, [id]: author }, dirty: true });
+  return id;
+}
+
 /** The texts of an author's page: name, role, dates, place, summary, biography and sources. */
 export function setAuthorText(author: Author, text: AuthorText) {
   setPictures(author, { ...current(author), ...text });
@@ -385,13 +403,17 @@ export function undoAuthor(id: string) {
   const pictures = drafts.authors[id];
   const author = findAuthorById(id);
   if (author) setFaceOverride(author, null);
-  if (!pictures) return;
+  // A new Vaiṣṇava goes away altogether, with their pictures.
+  const added = { ...drafts.added };
+  const wasNew = id in added;
+  delete added[id];
+  if (!pictures) { if (wasNew) settle({ ...drafts, added }); return; }
   const authors = { ...drafts.authors };
   delete authors[id];
   const stillUsed = new Set(Object.values(authors).flatMap(filesOf));
   for (const name of filesOf(pictures)) if (isDraftFile(name) && !stillUsed.has(name)) void dropFile(name);
   const own = new Set(author ? filesOf(author) : []);
-  settle({ ...drafts, authors, removeFiles: drafts.removeFiles.filter((name) => !own.has(name)) });
+  settle({ ...drafts, added, authors, removeFiles: drafts.removeFiles.filter((name) => !own.has(name)) });
 }
 
 export function undoNote(key: string) {

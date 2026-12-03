@@ -33,9 +33,10 @@ export function ChangesReview({ busy, status, onPublish, onClose }: { busy: bool
   const overrides = useFaceOverrides();
   const { songs } = useSongLibrary();
   const rows: Row[] = [];
+  const liveName = (id: string) => drafts.authors[id]?.name;
 
   if (drafts.dirty) {
-    const authorIds = Array.from(new Set([...Object.keys(drafts.authors), ...Object.keys(overrides)]));
+    const authorIds = Array.from(new Set([...Object.keys(drafts.added ?? {}), ...Object.keys(drafts.authors), ...Object.keys(overrides)]));
     for (const id of authorIds) {
       const author = findAuthorById(id);
       const pictures = drafts.authors[id];
@@ -49,7 +50,9 @@ export function ChangesReview({ busy, status, onPublish, onClose }: { busy: bool
         change?.captions && t.changeCaptions,
         change?.order && t.changeOrder,
       ].filter(Boolean) as string[];
-      rows.push({ key: `a:${id}`, title: author?.name ?? id, detail: parts.join(" · ") || t.changePictures, href: `/author/${id}`, undo: () => undoAuthor(id) });
+      const isNew = id in (drafts.added ?? {});
+      const detail = isNew ? [t.newVaisnavaChange, ...parts.filter((part) => part !== t.changeText)].join(" · ") : parts.join(" · ") || t.changePictures;
+      rows.push({ key: `a:${id}`, title: liveName(id) ?? author?.name ?? id, detail, href: `/author/${id}`, undo: () => undoAuthor(id) });
     }
     for (const [key, edit] of Object.entries(drafts.notes)) {
       const isNew = !HOLY_NAMES.some((entry) => entry.id === key.split("/")[0]);

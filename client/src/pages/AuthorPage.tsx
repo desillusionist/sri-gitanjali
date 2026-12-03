@@ -11,7 +11,7 @@ import { findAuthorById, type Author } from "@/lib/authors";
 import { LibraryBig } from "lucide-react";
 import { joinBioLists, parseBioInline, parseBioList } from "@/lib/bioText";
 import { AuthorPicturesEditor } from "@/components/admin/AuthorPicturesEditor";
-import { useLiveAuthor } from "@/lib/admin/drafts";
+import { useDrafts, useLiveAuthor } from "@/lib/admin/drafts";
 import { useIsAdmin } from "@/lib/admin/session";
 import { useMemo } from "react";
 import { usePageMeta } from "@/lib/pageMeta";
@@ -60,7 +60,7 @@ function AuthorContent({ author: published }: { author: Author }) {
   const authorSongs = useMemo(() => songs.filter((song) => song.poet && names.has(song.poet.normalize("NFC").trim())), [names, songs]);
   const honourSongs = useMemo(() => (author.songIds ?? []).map((id) => songs.find((song) => song.id === id)).filter((song): song is NonNullable<typeof song> => Boolean(song)), [author, songs]);
   const isPoet = author.names.length > 0;
-  const libraryHref = `/?author=${encodeURIComponent(author.names[0])}#search`;
+  const libraryHref = isPoet ? `/?author=${encodeURIComponent(author.names[0])}#search` : "/";
   const countLabel = authorSongs.length === 1 ? copy.author.songCountOne : copy.author.songCount.replace("{count}", String(authorSongs.length));
 
   return (
@@ -71,7 +71,7 @@ function AuthorContent({ author: published }: { author: Author }) {
           <Link href="/vaisnavas" className="eyebrow author-eyebrow-link">{isPoet ? copy.author.eyebrow : copy.author.vaisnavaEyebrow} · {copy.author.allVaisnavas}</Link>
           <h1 translate="no">{author.name}</h1>
           <p className="author-role">{author.role}</p>
-          <p className="author-facts">{author.dates} · {author.place}</p>
+          {(author.dates || author.place) && <p className="author-facts">{[author.dates, author.place].filter(Boolean).join(" · ")}</p>}
           <p className="author-summary">{author.summary}</p>
         </div>
       </header>
@@ -127,6 +127,8 @@ function AuthorContent({ author: published }: { author: Author }) {
 export default function AuthorPage() {
   const [, params] = useRoute("/author/:id");
   const { copy } = useTranslation();
+  // Read the drafts, so a Vaiṣṇava just added in the admin tools is found.
+  useDrafts();
   const author = params ? findAuthorById(params.id) : undefined;
   return (
     <AppShell>

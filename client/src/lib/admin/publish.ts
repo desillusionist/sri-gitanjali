@@ -15,6 +15,26 @@ const STORAGE_DIR = "local-storage/";
 
 type AuthorsFile = { authors: (Record<string, unknown> & { id: string })[] };
 
+/** The order of fields in an author's entry, as in the authors file. */
+const FIELD_ORDER = ["id", "names", "name", "dates", "place", "role", "group", "portrait", "portraitLarge", "face", "circle", "portraitInfo", "gallery", "summary", "bio", "sources", "songIds"];
+
+function inFieldOrder(entry: Record<string, unknown> & { id: string }) {
+  const known = FIELD_ORDER.filter((key) => entry[key] !== undefined).map((key) => [key, entry[key]] as const);
+  const rest = Object.entries(entry).filter(([key]) => !FIELD_ORDER.includes(key));
+  return Object.fromEntries([...known, ...rest]) as Record<string, unknown> & { id: string };
+}
+
+/** The authors file with the new Vaiṣṇavas added, each after the last one of their group (or at the end). */
+export function addNewAuthors(file: AuthorsFile, added: Record<string, Record<string, unknown> & { id: string }>): AuthorsFile {
+  const authors = [...file.authors];
+  for (const entry of Object.values(added)) {
+    if (authors.some((author) => author.id === entry.id)) continue;
+    const lastOfGroup = authors.map((author) => author.group).lastIndexOf(entry.group);
+    authors.splice(lastOfGroup >= 0 ? lastOfGroup + 1 : authors.length, 0, inFieldOrder(entry));
+  }
+  return { ...file, authors };
+}
+
 /** The authors file with the picture changes applied, keeping each author's other fields and their order. */
 export function applyAuthorPictures(file: AuthorsFile, changes: Record<string, AuthorPictures>): AuthorsFile {
   return {
@@ -67,10 +87,12 @@ const indentOf = (text: string) => text.match(/^\{\n( +)/)?.[1].length ?? 2;
 
 function describe(drafts: Drafts): string {
   const parts = [];
-  const authors = Object.keys(drafts.authors).length;
+  const added = Object.keys(drafts.added ?? {}).length;
+  const authors = Object.keys(drafts.authors).filter((id) => !(id in (drafts.added ?? {}))).length;
   const verses = translationCount(drafts);
   const recordings = recordingCount(drafts);
-  const notes = draftCount({ ...drafts, authors: {}, translations: {}, recordings: { songs: {}, tracks: {}, singers: {} } });
+  const notes = draftCount({ ...drafts, added: {}, authors: {}, translations: {}, recordings: { songs: {}, tracks: {}, singers: {} } });
+  if (added) parts.push(`${added} new Vaiṣṇava${added === 1 ? "" : "s"}`);
   if (authors) parts.push(`${authors} Vaiṣṇava page${authors === 1 ? "" : "s"}`);
   if (notes) parts.push(`${notes} note${notes === 1 ? "" : "s"}`);
   if (verses) parts.push(`${verses} verse translation${verses === 1 ? "" : "s"}`);
@@ -109,11 +131,13 @@ export async function publishDrafts(drafts: Drafts, login?: string): Promise<str
   for (let attempt = 0; ; attempt += 1) {
     try {
       const changes: RepoChange[] = [];
-      if (Object.keys(drafts.authors).length || drafts.removeFiles.length) {
+      if (Object.keys(drafts.authors).length || Object.keys(drafts.added ?? {}).length || drafts.removeFiles.length) {
         const text = await readRepoFile(AUTHORS_PATH);
         if (!text) throw new Error("The authors file is missing from the repository.");
         const before: AuthorsFile = JSON.parse(text);
-        const file = applyAuthorPictures(before, circles.authors);
+        const applied = applyAuthorPictures(addNewAuthors(before, drafts.added ?? {}), circles.authors);
+        // New entries keep the file's usual field order; published ones keep theirs untouched.
+        const file = { ...applied, authors: applied.authors.map((author) => (author.id in (drafts.added ?? {}) ? inFieldOrder(author) : author)) };
         changes.push({ path: AUTHORS_PATH, text: `${JSON.stringify(file, null, indentOf(text))}\n` });
         const used = usedFiles(file);
         for (const name of Array.from(used)) {

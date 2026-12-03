@@ -61,7 +61,7 @@ const TRANSLATIONS_PATH = "client/src/data/translation-edits.json";
 const authorsFile = (authors: object[]) => `${JSON.stringify({ _note: "kept", authors }, null, 2)}\n`;
 const authorA = { id: "a", names: [], name: "A", dates: "d", place: "p", role: "r", portrait: "a.webp", portraitLarge: "a-large.webp", face: [50, 40, 30], circle: "circles/a@50_40_30.webp", summary: "s", bio: ["b"], sources: [] };
 
-const drafts = (partial: Partial<Drafts>): Drafts => ({ authors: {}, notes: {}, localNotes: {}, translations: {}, removeFiles: [], dirty: true, ...partial });
+const drafts = (partial: Partial<Drafts>): Drafts => ({ added: {}, authors: {}, notes: {}, localNotes: {}, translations: {}, removeFiles: [], dirty: true, ...partial });
 const lastTree = (state: { trees: TreeItem[][] }) => state.trees[state.trees.length - 1];
 const authorsIn = (tree: TreeItem[]) => JSON.parse(tree.find((item) => item.path === AUTHORS_PATH)!.content!).authors;
 
@@ -72,6 +72,25 @@ describe("publishing to a pretend GitHub", () => {
     vi.mocked(prepareCircle).mockClear();
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("adds a new Vaiṣṇava after the last of their group, with their portrait and biography", async () => {
+    const { state, fetchMock } = fakeGitHub({ [AUTHORS_PATH]: authorsFile([{ ...authorA, group: "saraswat" }, { id: "b", name: "B", group: "ancient" }]) });
+    vi.stubGlobal("fetch", fetchMock);
+    draftFiles.set("n.webp", new Blob(["n"], { type: "image/webp" }));
+    const fresh = { id: "n", names: [], name: "N", dates: "1900–1980", place: "Bengal", role: "Preacher", group: "saraswat" as const, summary: "A summary.", bio: [], sources: [] };
+
+    await publishDrafts(drafts({ added: { n: fresh }, authors: { n: { portrait: "n.webp", bio: ["First paragraph."] } } }), "admin");
+
+    expect(state.messages[0]).toBe("Admin: 1 new Vaiṣṇava\n\nMade in the app's admin tools by admin.");
+    const tree = lastTree(state);
+    const authors = authorsIn(tree);
+    expect(authors.map((author: { id: string }) => author.id)).toEqual(["a", "n", "b"]);
+    const n = authors[1];
+    expect(n).toMatchObject({ name: "N", group: "saraswat", portrait: "n.webp", circle: "circles/n@50_55_100.webp", bio: ["First paragraph."] });
+    // Laid out like the other entries: pictures before the summary and biography.
+    expect(Object.keys(n)).toEqual(["id", "names", "name", "dates", "place", "role", "group", "portrait", "circle", "summary", "bio", "sources"]);
+    expect(tree.find((item) => item.path === "local-storage/n.webp")?.sha).toMatch(/^blob-/);
+  });
 
   it("writes a new main portrait, an added picture, new text and a new circle in one commit", async () => {
     const { state, fetchMock } = fakeGitHub({ [AUTHORS_PATH]: authorsFile([authorA, { id: "b", name: "B" }]) });

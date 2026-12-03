@@ -45,6 +45,7 @@ export type Author = {
   sources: string[];
 };
 
+/** The published Vaiṣṇavas. */
 export const AUTHORS: Author[] = authorData.authors as Author[];
 
 const normalize = (name: string) => name.normalize("NFC").trim().toLowerCase();
@@ -52,12 +53,42 @@ const normalize = (name: string) => name.normalize("NFC").trim().toLowerCase();
 const authorsByName = new Map(AUTHORS.flatMap((author) => author.names.map((name) => [normalize(name), author] as const)));
 const authorsById = new Map(AUTHORS.map((author) => [author.id, author]));
 
+/** Vaiṣṇavas the admin added on this device and has not published yet (set by the admin drafts). */
+let draftAuthors: Author[] = [];
+
+export function registerDraftAuthors(authors: Author[]) {
+  draftAuthors = authors.filter((author) => !authorsById.has(author.id));
+}
+
+/** The published Vaiṣṇavas, then this device's unpublished new ones. */
+export function allAuthors(): Author[] {
+  return draftAuthors.length ? [...AUTHORS, ...draftAuthors] : AUTHORS;
+}
+
 export function findAuthorByPoet(poet: string | undefined | null): Author | undefined {
-  return poet ? authorsByName.get(normalize(poet)) : undefined;
+  if (!poet) return undefined;
+  return authorsByName.get(normalize(poet)) ?? draftAuthors.find((author) => author.names.some((name) => normalize(name) === normalize(poet)));
 }
 
 export function findAuthorById(id: string): Author | undefined {
-  return authorsById.get(id);
+  return authorsById.get(id) ?? draftAuthors.find((author) => author.id === id);
+}
+
+/** Whether this Vaiṣṇava is published (not only added on this device). */
+export function isPublishedAuthor(id: string): boolean {
+  return authorsById.has(id);
+}
+
+/** A page address for a new Vaiṣṇava, from their name: "Śrīla Bhakti Vinod Ṭhākur" → "bhakti-vinod-thakur". */
+export function authorIdFromName(name: string, taken: (id: string) => boolean = (id) => Boolean(findAuthorById(id))): string {
+  const base = name
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/^(?:srila|sri|srimati|srimad|om vishnupad|his divine grace)\s+/, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "vaisnava";
+  let id = base;
+  for (let n = 2; taken(id); n += 1) id = `${base}-${n}`;
+  return id;
 }
 
 export function authorHref(author: Author): string {
