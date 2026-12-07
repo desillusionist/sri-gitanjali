@@ -217,8 +217,8 @@ export const translations = {
     },
     library: {
       eyebrow: "Śrī Chaitanya Sāraswat Maṭh Kīrtan Guide • Śrī Gītāñjali • Gupta Govardhan Edition",
-      title: "The whole songbook,",
-      titleEmphasis: "wherever you sing.",
+      title: "Sing from the heart,",
+      titleEmphasis: "read from the page.",
       lede: "A companion for finding, reading, and returning to the songs that carry the gathering.",
       heroAlt: "An open Kīrtan songbook with marked transliteration lines",
       heroCaption: "marked lines · returning refrains",
