@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400&family=Tinos:wght@400;700&display=swap");
 /* Just the “i” of the song-note button, in a serif italic with a clearly cursive hand. */
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&text=i&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&text=i&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -580,8 +580,9 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .reader-panel-dock { position: sticky; top: 0.65rem; z-index: 70; height: 0; margin: 0; pointer-events: none; }
 .reader-panel { position: absolute; top: 0; right: 0; display: grid; gap: 0.65rem; width: max-content; max-width: calc(100vw - 2.3rem); padding: 0.7rem 0.8rem; color: var(--ink-soft); border: 1px solid var(--hairline); background: rgba(var(--paper-rgb), 0.97); box-shadow: 7px 8px 0 rgba(var(--ink-rgb), 0.065); backdrop-filter: blur(12px); pointer-events: none; visibility: hidden; opacity: 0; transform: translateX(calc(100% + 0.7rem)); transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out), visibility 0s linear 220ms; }
 .reader-panel-dock.is-open .reader-panel { visibility: visible; opacity: 1; pointer-events: auto; transform: translateX(0); transition-delay: 0s; }
-.reader-panel-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; min-width: 0; row-gap: 0.45rem; white-space: normal; }
-.reader-panel-space { flex: 0 0 0.22rem; }
+/* Always one row of buttons; the panel is as wide as that row, and only the small spaces between groups give way on a narrow phone. */
+.reader-panel-toolbar { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; min-width: 0; white-space: nowrap; }
+.reader-panel-space { flex: 0 1 0.22rem; min-width: 1px; }
 .reader-panel-divider { flex: 0 0 1px; align-self: stretch; min-height: 1.5rem; margin: 0 0.22rem; background: var(--hairline); }
 .reader-panel-action-button { display: grid; flex: 0 0 auto; width: clamp(1.45rem, 5vw, 1.86rem); height: clamp(1.45rem, 5vw, 1.86rem); place-items: center; color: var(--ink-soft); border: 1px solid var(--hairline); background: rgba(var(--paper-rgb), 0.66); transition: color 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
 .reader-panel-action-button:hover, .reader-panel-action-button.is-active, .reader-panel-action-button.is-favorite { color: var(--saffron-deep); border-color: rgba(var(--saffron-rgb), 0.42); background: var(--saffron-tint); }
@@ -618,7 +619,7 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
   .reader-language-button { gap: 0; }
   .reader-language-button svg { width: 0.6rem; height: 0.6rem; }
   .reader-language-button .reader-language-code { font-size: 0.42rem; line-height: 1; }
-  .reader-panel-toolbar { row-gap: 0.35rem; column-gap: 0.12rem; }
+  .reader-panel-toolbar { column-gap: 0; }
 }
 .reading-visibility-toggle:hover { color: var(--saffron-deep); border-color: rgba(var(--saffron-rgb), 0.42); background: var(--saffron-tint); }
 .reading-visibility-toggle.is-active { color: var(--paper-cream); border-color: var(--saffron-deep); background: var(--saffron-deep); }
@@ -728,7 +729,7 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .song-category-link:focus-visible, .song-poet-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0.2rem; }
 .song-note-button { display: inline-grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 1.5px solid transparent; border-radius: 50%; background: var(--saffron-tint); color: var(--saffron-deep); cursor: pointer; transition: border-color 160ms var(--ease-out); }
 /* One italic serif “i” in a pale disc; ringed on hover, focus or while the note is open. */
-.song-note-glyph { font-family: "Playfair Display", var(--face-display); font-size: 1.15rem; font-style: italic; font-weight: 700; line-height: 1; transform: translate(-0.04em, -0.04em); }
+.song-note-glyph { font-family: "Instrument Serif", var(--face-display); font-size: 1.3rem; font-style: italic; font-weight: 400; line-height: 1; transform: translate(-0.04em, -0.04em); }
 .song-note-button:hover, .song-note-button.is-open, .song-note-button:focus-visible { border-color: currentColor; }
 .song-note-button:focus-visible .song-note-glyph { opacity: 0; }
 .song-note-button:hover .song-note-icon, .song-note-button.is-open .song-note-icon, .song-note-button:focus-visible .song-note-icon { opacity: 1; transform: none; }
@@ -867,7 +868,6 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
   .song-reading-tools-trigger { width: 2.3rem; justify-content: center; padding: 0; }
   .song-reading-tools-trigger span { display: none; }
   .reader-panel { width: max-content; max-width: calc(100vw - 1.5rem); padding: 0.62rem 0.68rem; }
-  .reader-panel-toolbar { row-gap: 0.38rem; }
   .reader-panel-space { flex-basis: 0.15rem; }
   .reader-panel-divider { margin: 0 0.15rem; }
   .song-utility-row { gap: 0.55rem; }
