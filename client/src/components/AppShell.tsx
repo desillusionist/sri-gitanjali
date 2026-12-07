@@ -48,12 +48,16 @@ export function AppShell({ children }: AppShellProps) {
         {copy.navigation.skipToContent}
       </a>
       <header className="reading-rail" aria-label={copy.navigation.mainLabel}>
+        <div className="brand-row">
+        {/* The feather goes home; the name opens the menu. */}
+        <Link href="/" className="brand-home" aria-label={copy.navigation.home}>
+          <img className="brand-mark" src={brandAssets.mark} width={96} height={96} alt="" />
+        </Link>
         <DropdownMenu open={isBrandMenuOpen} onOpenChange={setIsBrandMenuOpen}>
           <Tooltip>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
                 <button className="brand-lockup" type="button" aria-label={copy.navigation.openMenu}>
-                  <img className="brand-mark" src={brandAssets.mark} width={96} height={96} alt="" />
                   <span className="brand-name" translate="no">Kīrtan<br />Guide</span>
                   <ChevronDown className="brand-menu-chevron" aria-hidden="true" size={15} strokeWidth={1.8} />
                 </button>
@@ -113,6 +117,7 @@ export function AppShell({ children }: AppShellProps) {
             </DropdownMenuSub>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
 
         <div className="rail-note">
           <BookOpenText aria-hidden="true" size={17} />

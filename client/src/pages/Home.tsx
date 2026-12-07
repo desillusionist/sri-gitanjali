@@ -280,7 +280,6 @@ function LibraryHome() {
 
       <section className="search-deck" id="search" aria-labelledby="search-heading">
         <div className="search-deck-title">
-          <span className="eyebrow">{copy.library.searchEyebrow}</span>
           <h2 id="search-heading">{copy.library.searchTitle}</h2>
         </div>
         <div className="library-search-stack" onFocusCapture={() => setIsSearchFocused(true)} onBlurCapture={handleSearchBlur}>
