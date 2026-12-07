@@ -734,7 +734,7 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .song-verses { position: relative; display: grid; gap: 2.7rem; margin-top: 3.3rem; padding-top: 1.8rem; }
 .verse-block { position: relative; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 1.3rem; }
 .verse-number { display: grid; width: 2rem; height: 2rem; place-items: center; color: var(--saffron-deep); border: 1px solid rgba(var(--saffron-rgb), 0.58); background: transparent; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; }
-.verse-translation-marker { align-content: center; gap: 0.03rem; padding: 0; transition: color 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.verse-translation-marker { align-content: center; touch-action: manipulation; gap: 0.03rem; padding: 0; transition: color 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
 .verse-translation-marker svg { transition: transform 160ms var(--ease-out); }
 .verse-translation-marker:hover { color: var(--ink); border-color: var(--ink-soft); }
 .verse-translation-marker[aria-expanded="true"] { color: var(--paper-cream); border-color: var(--saffron-deep); background: var(--saffron-deep); }

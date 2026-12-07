@@ -314,7 +314,10 @@ function SongPageContent() {
   const [query, setQuery] = useState(routeQuery);
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [areTranslationsShown, setAreTranslationsShown] = useState(initialReadingPreferences.areTranslationsShown);
+  // Whether each verse is open (its translations below it): all follow areVersesOpen unless tapped on their own.
+  const [areVersesOpen, setAreVersesOpen] = useState(true);
   const [translationOverrides, setTranslationOverrides] = useState<Record<string, boolean>>({});
+  const lastVerseTapRef = useRef<{ verseId: string; time: number } | null>(null);
   /** A shared link's second language and ornament setting are shown for this visit, not saved as the reader's own. */
   const sharedViewRef = useRef<{ songId: string; secondaryLanguage?: SecondaryTranslationLanguage | null; areOrnamentsHidden?: boolean } | null>(null);
   const [areSecondaryOrnamentsHidden, setAreSecondaryOrnamentsHidden] = useState(initialReadingPreferences.areSecondaryOrnamentsHidden);
@@ -831,9 +834,10 @@ function SongPageContent() {
   }, [displayedVerses.length, isSingingFollowActive, isSlideshowPlaying, singing.syllableCount, slideSyllableTarget, teleprompterView]);
 
   useEffect(() => {
-    // A hit in a translation, the second translation or a footnote opens that verse's translation.
+    // A hit in a translation, the second translation or a footnote opens that verse (and shows the English, for a hit there).
     const translationVerseId = activeMatch?.kind === "translation" || activeMatch?.kind === "secondaryTranslation" || activeMatch?.kind === "footnote" ? activeMatch.verseId : undefined;
     if (!translationVerseId) return;
+    if (activeMatch?.kind === "translation") setAreTranslationsShown(true);
     setTranslationOverrides((current) => current[translationVerseId] === true ? current : { ...current, [translationVerseId]: true });
   }, [activeMatch]);
 
@@ -992,7 +996,7 @@ function SongPageContent() {
       secondaryLabel: selectedSecondaryLanguage?.code.toUpperCase(),
       url: link,
       verses: displayedVerses.map((verse) => {
-        const isOpen = Boolean(verse.translation) && isVerseTranslationVisible(verse.id);
+        const isOpen = Boolean(verse.translation) && isVerseTranslationVisible(verse.id) && areTranslationsShown;
         return {
           originalVerseNumber: verse.originalVerseNumber,
           lines: verse.lines,
@@ -1050,15 +1054,22 @@ function SongPageContent() {
     setActiveMatchIndex((current) => (current + direction + matches.length) % matches.length);
   };
 
-  const setAllTranslationsVisibility = (nextVisible: boolean) => {
-    setAreTranslationsShown(nextVisible);
-    setTranslationOverrides({});
-  };
+  /** Whether a verse is open: its translations (English and the second language, as switched on) show below it. */
+  const isVerseTranslationVisible = (verseId: string) => translationOverrides[verseId] ?? areVersesOpen;
 
-  const isVerseTranslationVisible = (verseId: string) => translationOverrides[verseId] ?? areTranslationsShown;
-
+  // One tap on a verse number opens or closes that verse; a second tap on it straight after
+  // gives every verse the state the first tap gave this one.
   const toggleVerseTranslation = (verseId: string) => {
-    setTranslationOverrides((current) => ({ ...current, [verseId]: !(current[verseId] ?? areTranslationsShown) }));
+    const now = Date.now();
+    const last = lastVerseTapRef.current;
+    if (last && last.verseId === verseId && now - last.time < 400) {
+      lastVerseTapRef.current = null;
+      setAreVersesOpen(isVerseTranslationVisible(verseId));
+      setTranslationOverrides({});
+      return;
+    }
+    lastVerseTapRef.current = { verseId, time: now };
+    setTranslationOverrides((current) => ({ ...current, [verseId]: !(current[verseId] ?? areVersesOpen) }));
   };
 
   const adjustReadingFontSize = (direction: -1 | 1) => {
@@ -1338,7 +1349,7 @@ function SongPageContent() {
             <span className="reader-panel-space" aria-hidden="true" /><span className="reader-panel-divider" aria-hidden="true" /><span className="reader-panel-space" aria-hidden="true" />
             <Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle ${areSecondaryOrnamentsHidden ? "is-active" : ""}`} type="button" onClick={() => setAreSecondaryOrnamentsHidden((current) => !current)} aria-pressed={areSecondaryOrnamentsHidden} aria-label={areSecondaryOrnamentsHidden ? copy.song.showSecondaryOrnaments : copy.song.hideSecondaryOrnaments}><span aria-hidden="true">()</span></button></TooltipTrigger><TooltipContent side="bottom">{areSecondaryOrnamentsHidden ? copy.song.showSecondaryOrnaments : copy.song.secondaryOrnamentsDescription}</TooltipContent></Tooltip>
             <span className="reader-panel-space" aria-hidden="true" /><Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle reading-script-toggle ${verseScript === "cyrillic" ? "is-active" : ""}`} type="button" onClick={() => setVerseScript((current) => current === "cyrillic" ? "latin" : "cyrillic")} aria-pressed={verseScript === "cyrillic"} aria-label={copy.song.cyrillicVerses}><span aria-hidden="true" lang="ru">Я</span></button></TooltipTrigger><TooltipContent side="bottom">{verseScript === "cyrillic" ? copy.song.latinVersesDescription : copy.song.cyrillicVersesDescription}</TooltipContent></Tooltip>
-            {hasTranslations && <><span className="reader-panel-space" aria-hidden="true" /><Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle ${areTranslationsShown ? "is-active" : ""}`} type="button" onClick={() => setAllTranslationsVisibility(!areTranslationsShown)} aria-pressed={areTranslationsShown} aria-label={areTranslationsShown ? copy.song.hideAllTranslations : copy.song.showAllTranslations}><Languages size={15} aria-hidden="true" /></button></TooltipTrigger><TooltipContent side="bottom">{areTranslationsShown ? copy.song.hideAllTranslations : copy.song.translationsDescription}</TooltipContent></Tooltip></>}
+            {hasTranslations && <><span className="reader-panel-space" aria-hidden="true" /><Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle ${areTranslationsShown ? "is-active" : ""}`} type="button" onClick={() => setAreTranslationsShown((current) => !current)} aria-pressed={areTranslationsShown} aria-label={areTranslationsShown ? copy.song.hideAllTranslations : copy.song.showAllTranslations}><Languages size={15} aria-hidden="true" /></button></TooltipTrigger><TooltipContent side="bottom">{areTranslationsShown ? copy.song.hideAllTranslations : copy.song.translationsDescription}</TooltipContent></Tooltip></>}
             {hasTranslations && <><span className="reader-panel-space" aria-hidden="true" /><DropdownMenu><Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><button className={`reader-panel-action-button reader-language-button ${selectedSecondaryLanguage ? "is-active" : ""}`} type="button" aria-label={copy.song.secondaryTranslationsLabel}><Languages size={15} aria-hidden="true" /><span className="reader-language-code" aria-hidden="true">{selectedSecondaryLanguage?.code.toUpperCase() ?? "A"}</span></button></DropdownMenuTrigger></TooltipTrigger><TooltipContent side="bottom">{copy.song.secondaryTranslationsDescription}</TooltipContent></Tooltip><DropdownMenuContent className="reader-menu secondary-language-menu" align="end" side="bottom" sideOffset={7}><DropdownMenuItem className={`reader-menu-item ${!secondaryTranslationLanguage ? "is-selected" : ""}`} onSelect={() => setSecondaryTranslationLanguage(null)}>{copy.song.secondaryTranslationsNone}</DropdownMenuItem>{availableSecondaryTranslationLanguages.map((language) => <DropdownMenuItem className={`reader-menu-item ${language.code === secondaryTranslationLanguage ? "is-selected" : ""}`} key={language.code} onSelect={() => setSecondaryTranslationLanguage(language.code)}><span lang={language.lang}>{language.name}</span><small>{isDraftSecondaryTranslation(language.code) ? copy.song.secondaryTranslationsDraftLabel.replace("{language}", language.label) : language.label}</small></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></>}
             <span className="reader-panel-space" aria-hidden="true" /><span className="reader-panel-divider" aria-hidden="true" /><span className="reader-panel-space" aria-hidden="true" />
             <Tooltip><TooltipTrigger asChild><button className="reader-panel-action-button" type="button" onClick={openTeleprompter} aria-label={copy.song.teleprompterOpen}><ScrollText size={16} aria-hidden="true" /></button></TooltipTrigger><TooltipContent side="bottom">{copy.song.teleprompterOpen}</TooltipContent></Tooltip>
@@ -1598,9 +1609,9 @@ function SongPageContent() {
                   ))}
                   {verse.translation && (
                     <>
-                      {/* The English translation follows its switch; the second language stays while one is chosen. */}
-                      <div id={`translation-${verse.id}`} hidden={!translationVisible && !selectedSecondaryLanguage}>
-                        <p className="translation" hidden={!translationVisible}><HolyNameText value={verse.translation} footnotes={getFootnotes("en", song.id, verse.id)} footnoteId={`footnote-${verse.id}`} renderFootnote={renderFootnoteFor(verse.id)} footnoteSearch={footnoteSearchFor(verse.id)} renderText={(text, offset) => <SongMatchText value={text} query={query} fieldId={`translation:${verse.id}`} matchesByField={matchesByField} activeMatchId={activeMatch?.id ?? null} registerMatch={registerMatch} matchIndexOffset={getHighlightParts(verse.translation.slice(0, offset), query).filter((part) => part.isMatch).length} />} /></p>
+                      {/* An open verse shows the English (while switched on) and the second language (while one is chosen); a closed one shows neither. */}
+                      <div id={`translation-${verse.id}`} hidden={!translationVisible || (!areTranslationsShown && !selectedSecondaryLanguage)}>
+                        <p className="translation" hidden={!areTranslationsShown}><HolyNameText value={verse.translation} footnotes={getFootnotes("en", song.id, verse.id)} footnoteId={`footnote-${verse.id}`} renderFootnote={renderFootnoteFor(verse.id)} footnoteSearch={footnoteSearchFor(verse.id)} renderText={(text, offset) => <SongMatchText value={text} query={query} fieldId={`translation:${verse.id}`} matchesByField={matchesByField} activeMatchId={activeMatch?.id ?? null} registerMatch={registerMatch} matchIndexOffset={getHighlightParts(verse.translation.slice(0, offset), query).filter((part) => part.isMatch).length} />} /></p>
                         {selectedSecondaryLanguage && isSecondaryTranslationLoading && <p className="secondary-translation-status" aria-live="polite">{copy.song.secondaryTranslationsLoading.replace("{language}", selectedSecondaryLanguage.name)}</p>}
                         {selectedSecondaryLanguage && isSecondaryTranslationError && <p className="secondary-translation-status is-error" role="status">{copy.song.secondaryTranslationsUnavailable}</p>}
                         {selectedSecondaryLanguage && secondaryTranslation && <p className="translation secondary-translation" lang={selectedSecondaryLanguage.lang} translate="no"><span className="secondary-translation-language" lang="en" aria-hidden="true" title={selectedSecondaryLanguage.label}>{selectedSecondaryLanguage.code.toUpperCase()}</span><HolyNameText noteLanguage={selectedSecondaryLanguage} value={secondaryTranslation} footnotes={getFootnotes(selectedSecondaryLanguage.code, song.id, verse.id)} footnoteId={`footnote-${selectedSecondaryLanguage.code}-${verse.id}`} renderFootnote={renderFootnoteFor(verse.id, true)} footnoteSearch={footnoteSearchFor(verse.id, true)} renderText={(text, offset) => <SongMatchText value={text} query={query} fieldId={`secondary:${verse.id}`} matchesByField={matchesByField} activeMatchId={activeMatch?.id ?? null} registerMatch={registerMatch} matchIndexOffset={getHighlightParts(secondaryTranslation.slice(0, offset), query).filter((part) => part.isMatch).length} />} />{isSecondaryVerseDraft(verse.id) && <small className="secondary-translation-draft" lang="en" title={copy.song.secondaryTranslationDraftVerseHint}>{copy.song.secondaryTranslationDraftVerse}</small>}{isAdmin && usesStaticSecondaryTranslation(selectedSecondaryLanguage.code) && <button type="button" className="secondary-translation-edit" lang="en" onClick={() => editSecondaryTranslation(verse, secondaryTranslation)} title={copy.admin.editTranslation} aria-label={copy.admin.editTranslation}><Pencil size={13} aria-hidden="true" /></button>}</p>}
