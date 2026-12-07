@@ -18,6 +18,7 @@ export const translations = {
         tulasi: { name: "Tulasī", description: "Leaf greens and soft cream" },
         arati: { name: "Evening ārati", description: "Dark and low-glare for night kīrtana" },
         plain: { name: "Plain", description: "Minimal: white paper, black ink, red accents" },
+        ledger: { name: "Ledger", description: "A different design: lime header, plain type, ruled lists" },
       },
       mainLabel: "Main navigation",
       openMenu: "Open library navigation",

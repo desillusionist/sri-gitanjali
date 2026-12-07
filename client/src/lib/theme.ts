@@ -2,16 +2,17 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Colour themes. Each one swaps only the palette (see :root[data-theme] in
- * index.css); fonts stay the same. The choice is remembered on this device.
+ * index.css); fonts stay the same, except in Ledger, a second design that
+ * also changes the type, the header band and the song lists. The choice is remembered on this device.
  * Until a theme is chosen, the page follows the device: Ārati (dark) when it
  * is set to dark mode, Saffron otherwise.
  */
-export const THEMES = ["saffron", "tulasi", "arati", "plain"] as const;
+export const THEMES = ["saffron", "tulasi", "arati", "plain", "ledger"] as const;
 export type Theme = (typeof THEMES)[number];
 
 const STORAGE_KEY = "kirtan-guide.theme";
 // Browser and installed-app chrome colour for each theme.
-const THEME_COLORS: Record<Theme, string> = { saffron: "#D96D32", tulasi: "#2F6A3E", arati: "#14181B", plain: "#FFFFFF" };
+const THEME_COLORS: Record<Theme, string> = { saffron: "#D96D32", tulasi: "#2F6A3E", arati: "#14181B", plain: "#FFFFFF", ledger: "#EFFFD8" };
 const listeners = new Set<() => void>();
 
 const darkQuery = typeof window === "undefined" ? null : window.matchMedia?.("(prefers-color-scheme: dark)");
