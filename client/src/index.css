@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400&family=Tinos:wght@400;700&display=swap");
 /* Just the “i” of the song-note button, in a serif italic with a clearly cursive hand. */
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&text=i&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital@1&text=i&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -729,7 +729,7 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .song-category-link:focus-visible, .song-poet-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0.2rem; }
 .song-note-button { display: inline-grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 1.5px solid transparent; border-radius: 50%; background: var(--saffron-tint); color: var(--saffron-deep); cursor: pointer; transition: border-color 160ms var(--ease-out); }
 /* One italic serif “i” in a pale disc; ringed on hover, focus or while the note is open. */
-.song-note-glyph { font-family: "Instrument Serif", var(--face-display); font-size: 1.3rem; font-style: italic; font-weight: 400; line-height: 1; transform: translate(-0.04em, -0.04em); }
+.song-note-glyph { font-family: "Old Standard TT", var(--face-display); font-size: 1.2rem; font-style: italic; font-weight: 400; line-height: 1; transform: translate(-0.04em, -0.04em); }
 .song-note-button:hover, .song-note-button.is-open, .song-note-button:focus-visible { border-color: currentColor; }
 .song-note-button:focus-visible .song-note-glyph { opacity: 0; }
 .song-note-button:hover .song-note-icon, .song-note-button.is-open .song-note-icon, .song-note-button:focus-visible .song-note-icon { opacity: 1; transform: none; }
