@@ -34,7 +34,7 @@ import { useSecondarySearch } from "@/hooks/useSecondarySearch";
 import { availableSecondaryTranslationLanguages, usesStaticSecondaryTranslation } from "@/lib/secondaryTranslations";
 import { ArrowUpRight, ArrowDownAZ, BookOpen, ChevronDown, Clock3, DatabaseZap, LibraryBig, Loader2, Search, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { useTranslation } from "@/i18n/LanguageContext";
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type TouchEvent } from "react";
 import { Link } from "wouter";
 import { SONG_LANGUAGE_ORDER, SONG_LANGUAGES } from "@/lib/songLanguages";
 import { usePageMeta } from "@/lib/pageMeta";
@@ -242,6 +242,17 @@ function LibraryHome() {
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") rememberSearch(filters.query);
   };
+  /** The count badge leads to the first song found, or to the "nothing found" note. */
+  const scrollToFirstResult = (event: MouseEvent<HTMLButtonElement>) => {
+    const target = document.querySelector<HTMLElement>("#library .song-row, #library .empty-search");
+    if (!target) return;
+    // Leaving the field puts the phone keyboard away and closes the recent searches.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // From the keyboard, focus goes along to the result.
+    if (event.detail === 0) target.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+    // Once the recent searches have closed, so the list is where it will stay.
+    window.requestAnimationFrame(() => target.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const applyRecentSearch = (query: string) => {
     updateFilters({ query });
     rememberSearch(query);
@@ -292,7 +303,11 @@ function LibraryHome() {
               placeholder={secondarySearchLanguage ? copy.library.searchPlaceholderWithLanguage.replace("{language}", secondarySearchLanguage.label) : copy.library.searchPlaceholder}
               aria-label={copy.library.searchLabel}
             />
-            {filtersActive && <span className="search-count">{filteredSongs.length}</span>}
+            {filtersActive && (
+              <button type="button" className="search-count" onClick={scrollToFirstResult} aria-label={copy.library.showFirstResult.replace("{count}", String(filteredSongs.length))} title={copy.library.showFirstResult.replace("{count}", String(filteredSongs.length))}>
+                {filteredSongs.length}
+              </button>
+            )}
             {filtersActive && (
               <button type="button" className="search-reset" onClick={clearFilters} aria-label={copy.library.resetSearch} title={copy.library.resetSearch}>
                 <X size={16} aria-hidden="true" />

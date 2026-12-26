@@ -267,6 +267,7 @@ export const translations = {
       libraryTrustLabel: "Songbook at a glance",
       structureEyebrow: "The path through the songbook",
       resultsHeading: "Found: {count}",
+      showFirstResult: "Found: {count}. Go to the first result",
       sectionsHeading: "Library sections",
       resultsDetail: "Songs whose title, author, or words answer the phrase you are looking for.",
       sectionsDetail: "Open a song to read its verses, translations, and chant-ready lines.",

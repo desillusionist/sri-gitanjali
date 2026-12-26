@@ -358,7 +358,10 @@ a { color: inherit; text-decoration: none; }
 /* The search panel is dark: focus rings on it are light, and dark again inside the light search field. */
 .search-deck { --focus-ring: var(--accent-light); }
 .search-deck .library-search { --focus-ring: var(--saffron-deep); }
-.search-count { display: grid; flex: 0 0 auto; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 0.38rem; border-radius: 999px; background: var(--saffron); color: white; font-size: 0.72rem; font-weight: 700; }
+.search-count { position: relative; display: grid; flex: 0 0 auto; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 0.38rem; border-radius: 999px; background: var(--saffron); color: white; font-size: 0.72rem; font-weight: 700; }
+.search-count::after { content: ""; position: absolute; inset: -0.5rem -0.4rem; }
+.search-count:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0.2rem; }
+.library-content :is(.song-row, .empty-search) { scroll-margin-top: 5.25rem; }
 .search-reset { display: grid; flex: 0 0 auto; place-items: center; width: 2rem; height: 2rem; margin-left: 0.35rem; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); cursor: pointer; transition: background 160ms var(--ease-out), color 160ms var(--ease-out); }
 .search-reset:hover { background: rgba(var(--saffron-rgb), 0.14); color: var(--saffron-deep); }
 .search-reset:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
