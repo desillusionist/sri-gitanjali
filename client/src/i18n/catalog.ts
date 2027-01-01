@@ -397,6 +397,11 @@ export const translations = {
       showSecondaryOrnaments: "Show secondary song ornaments",
       cyrillicVerses: "Verses in Cyrillic letters",
       cyrillicVersesDescription: "Show the verses in Cyrillic letters (scholarly transliteration, as in the Russian books).",
+      thaiVerses: {
+        off: { label: "Thai letters: off", description: "Show the verses in Thai letters: simple spelling first, tap again for phinthu." },
+        simple: { label: "Thai letters: simple", description: "Thai (simple): spelled for reading aloud, as in Thai chanting books. Tap for phinthu." },
+        phinthu: { label: "Thai letters: phinthu", description: "Thai (phinthu): exact, letter for letter, with dots. Tap for Latin letters." },
+      },
       latinVersesDescription: "Back to the verses in Latin letters.",
       filterByCategory: "Open the library filtered by {category}",
       filterByAuthor: "Open the library filtered by {author}",

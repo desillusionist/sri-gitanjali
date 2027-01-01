@@ -624,6 +624,10 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
   .reader-language-button .reader-language-code { font-size: 0.42rem; line-height: 1; }
   .reader-panel-toolbar { column-gap: 0; }
 }
+/* The narrowest phones: a little smaller still, so the row of tools never outgrows the panel. */
+@media (pointer: coarse) and (max-width: 350px) {
+  .reader-panel-action-button, .reading-step-button, .reading-visibility-toggle { width: 1.14rem; height: 1.3rem; }
+}
 .reading-visibility-toggle:hover { color: var(--saffron-deep); border-color: rgba(var(--saffron-rgb), 0.42); background: var(--saffron-tint); }
 .reading-visibility-toggle.is-active { color: var(--paper-cream); border-color: var(--saffron-deep); background: var(--saffron-deep); }
 .reading-visibility-toggle:active { transform: scale(0.95); }
@@ -755,7 +759,15 @@ html.is-teleprompter-open [data-sonner-toaster] { display: none !important; }
 .transliteration { margin: 0.06rem 0; font-family: "PalakaNew", "Charis SIL", Georgia, serif; font-size: calc(clamp(1.38rem, 2.1vw, 1.75rem) + var(--reading-font-size-adjustment, 0rem)); font-weight: 400; font-synthesis: none; letter-spacing: -0.014em; line-height: var(--reading-line-height, 1.12); }
 /* PalakaNew has no Cyrillic: the verses in Cyrillic use Charis SIL, made for letters with stacked diacritics. */
 .transliteration.is-cyrillic, .teleprompter-line.is-cyrillic { font-family: "Charis SIL", Georgia, serif; letter-spacing: 0; }
-.reading-script-toggle span { font-family: "Charis SIL", Georgia, serif; }
+/* Thai marks stand above and below the letters, so its lines need more room. */
+.transliteration.is-thai, .teleprompter-line.is-thai { font-family: "Noto Sans Thai", "Thonburi", "Leelawadee UI", sans-serif; letter-spacing: 0; overflow-wrap: break-word; }
+.transliteration.is-thai { font-size: calc(clamp(1.22rem, 1.9vw, 1.55rem) + var(--reading-font-size-adjustment, 0rem)); line-height: calc(var(--reading-line-height, 1.12) * 1.4); }
+.teleprompter-line.is-thai { line-height: 1.5; }
+.reading-script-toggle span { font-family: "Charis SIL", "Noto Sans Thai", Georgia, serif; }
+/* The phinthu itself would be too small to see on the button: its dot is drawn. */
+.reading-script-toggle { position: relative; }
+.reading-script-toggle.is-phinthu span { transform: translateY(-0.1rem); }
+.reading-script-toggle.is-phinthu::after { content: ""; position: absolute; bottom: 0.14rem; left: calc(50% - 0.1rem); width: 0.2rem; height: 0.2rem; border-radius: 50%; background: currentColor; }
 .transliteration.is-indented { padding-left: clamp(0.8rem, 3vw, 2.2rem); color: var(--saffron-deep); }
 /* The text-size buttons scale translations too, a little more gently than the verse. */
 .translation { max-width: 51ch; margin: 1.05rem 0 0 0.18rem; padding: 0.05rem 0 0.08rem 0.92rem; border-left: 2px solid rgba(var(--saffron-rgb), 0.28); color: var(--translation-ink); font-size: calc(0.94rem + var(--reading-font-size-adjustment, 0rem) * 0.6); font-style: italic; white-space: pre-line; line-height: 1.68; }

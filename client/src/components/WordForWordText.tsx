@@ -1,3 +1,4 @@
+import { VERSE_DISPLAYS, type VerseDisplay } from "@/lib/verseScript";
 import type { ReactNode } from "react";
 import type { WordForWordEntry, WordForWordSource } from "@/lib/wordForWordGlossary";
 import { useTranslation } from "@/i18n/LanguageContext";
@@ -46,13 +47,14 @@ type WordForWordTextProps = {
   contextOffset?: number;
   sourceContextValue?: string;
   renderText?: (value: string, sourceOffset: number) => ReactNode;
-  /** How the words are shown (the verses in Cyrillic); the glossary is looked up on the stored text. */
-  display?: (text: string) => string;
+  /** The letters the words are shown in; the glossary is looked up on the stored text. */
+  display?: VerseDisplay;
 };
 
-export function WordForWordText({ value, songTitle, verseNumber, songId, verseId, contextValue, contextOffset, sourceContextValue, display = (text) => text, renderText = (text) => display(text) }: WordForWordTextProps) {
+export function WordForWordText({ value, songTitle, verseNumber, songId, verseId, contextValue, contextOffset, sourceContextValue, display = VERSE_DISPLAYS.latin, renderText = (text, offset) => display.slice(value, offset, offset + text.length) }: WordForWordTextProps) {
   const wordForWord = useWordForWord();
   const segments = wordForWord?.getWordForWordSegments(value, { songTitle, verseNumber, songId, verseId, contextValue, contextOffset, sourceContextValue }) ?? [{ text: value, entries: [] }];
+  const showWhole = (text: string) => display.slice(text, 0, text.length);
   let sourceOffset = 0;
   return (
     <>
@@ -60,7 +62,7 @@ export function WordForWordText({ value, songTitle, verseNumber, songId, verseId
         const offset = sourceOffset;
         sourceOffset += segment.text.length;
         return segment.entries.length ? (
-          <WordForWordTrigger key={`${segment.text}-${index}`} text={segment.text} tooltipText={display(segment.tooltipText ?? segment.text)} entries={segment.entries} source={segment.source}>
+          <WordForWordTrigger key={`${segment.text}-${index}`} text={segment.text} tooltipText={showWhole(segment.tooltipText ?? segment.text)} entries={segment.entries} source={segment.source}>
             {renderText(segment.text, offset)}
           </WordForWordTrigger>
         ) : <span key={`${segment.text}-${index}`}>{renderText(segment.text, offset)}</span>;

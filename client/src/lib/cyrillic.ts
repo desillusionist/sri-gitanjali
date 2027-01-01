@@ -52,4 +52,3 @@ export function toCyrillic(latin: string): string {
   return result;
 }
 
-export type VerseScript = "latin" | "cyrillic";

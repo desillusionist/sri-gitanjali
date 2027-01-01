@@ -33,7 +33,7 @@ import { openTranslationEditor } from "@/components/admin/TranslationEditor";
 import { openRecordingsEditor } from "@/components/admin/RecordingsEditor";
 import { useDrafts } from "@/lib/admin/drafts";
 import { useIsAdmin } from "@/lib/admin/session";
-import { toCyrillic, type VerseScript } from "@/lib/cyrillic";
+import { nextThaiScript, parseVerseScript, snapParts, VERSE_DISPLAYS, VERSE_SCRIPT_TAGS, type VerseDisplay, type VerseScript } from "@/lib/verseScript";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 import { Link, useRoute } from "wouter";
 import { AuthorChip } from "@/components/AuthorChip";
@@ -132,7 +132,7 @@ function getSoundCloudPlayerUrl(embedHtml: unknown) {
 
 type ReadingPreferences = {
   areTranslationsShown: boolean;
-  /** The verses in Latin transliteration (default) or in scholarly Cyrillic. */
+  /** The verses in Latin transliteration (default), scholarly Cyrillic or Thai letters. */
   verseScript?: VerseScript;
   areSecondaryOrnamentsHidden: boolean;
   readingFontSizeStep: number;
@@ -205,7 +205,7 @@ function readReadingPreferences(): ReadingPreferences {
     return {
       areTranslationsShown: typeof parsed.areTranslationsShown === "boolean" ? parsed.areTranslationsShown : true,
       areSecondaryOrnamentsHidden: typeof parsed.areSecondaryOrnamentsHidden === "boolean" ? parsed.areSecondaryOrnamentsHidden : false,
-      verseScript: parsed.verseScript === "cyrillic" ? "cyrillic" : "latin",
+      verseScript: parseVerseScript(parsed.verseScript),
       readingFontSizeStep: fontSizeStep,
       readingLineHeightStep: lineHeightStep,
       teleprompterScrollSpeed: scrollSpeed,
@@ -229,7 +229,9 @@ function SongMatchText({
   activeMatchId,
   registerMatch,
   matchIndexOffset = 0,
-  display = (text) => text,
+  display = VERSE_DISPLAYS.latin,
+  line = value,
+  lineOffset = 0,
 }: {
   value: string;
   query: string;
@@ -238,15 +240,22 @@ function SongMatchText({
   activeMatchId: string | null;
   registerMatch: (matchId: string) => (element: HTMLElement | null) => void;
   matchIndexOffset?: number;
-  /** How the text is shown (the verses in Cyrillic); matching stays on the stored text. */
-  display?: (text: string) => string;
+  /** The letters the text is shown in; matching stays on the stored text. */
+  display?: VerseDisplay;
+  /** The whole line the text is part of, and where in it the text starts. */
+  line?: string;
+  lineOffset?: number;
 }) {
   const fieldMatches = matchesByField.get(fieldId) ?? [];
 
-  return getHighlightParts(value, query).map((part, index) => {
-    if (!part.isMatch) return <span key={`${fieldId}:text:${index}`}>{display(part.text)}</span>;
+  const parts = getHighlightParts(value, query);
+  const ranges = snapParts(display, line, lineOffset, parts);
+
+  return parts.map((part, index) => {
+    const shown = display.slice(line, ranges[index].start, ranges[index].end);
+    if (!part.isMatch) return <span key={`${fieldId}:text:${index}`}>{shown}</span>;
     const match = fieldMatches[(part.matchIndex ?? 0) + matchIndexOffset];
-    if (!match) return <span key={`${fieldId}:fallback:${index}`}>{display(part.text)}</span>;
+    if (!match) return <span key={`${fieldId}:fallback:${index}`}>{shown}</span>;
 
     return (
       <mark
@@ -255,7 +264,7 @@ function SongMatchText({
         key={match.id}
         ref={registerMatch(match.id)}
       >
-        {display(part.text)}
+        {shown}
       </mark>
     );
   });
@@ -322,7 +331,7 @@ function SongPageContent() {
   const sharedViewRef = useRef<{ songId: string; secondaryLanguage?: SecondaryTranslationLanguage | null; areOrnamentsHidden?: boolean } | null>(null);
   const [areSecondaryOrnamentsHidden, setAreSecondaryOrnamentsHidden] = useState(initialReadingPreferences.areSecondaryOrnamentsHidden);
   const [verseScript, setVerseScript] = useState<VerseScript>(initialReadingPreferences.verseScript ?? "latin");
-  const showVerse = verseScript === "cyrillic" ? toCyrillic : undefined;
+  const showVerse = VERSE_DISPLAYS[verseScript];
   const [readingFontSizeStep, setReadingFontSizeStep] = useState(initialReadingPreferences.readingFontSizeStep);
   const [readingLineHeightStep, setReadingLineHeightStep] = useState(initialReadingPreferences.readingLineHeightStep);
   const [isTeleprompterOpen, setIsTeleprompterOpen] = useState(false);
@@ -1032,8 +1041,10 @@ function SongPageContent() {
   const bookId = songBook(song.id);
   const book = bookId ? HOLY_NAMES.find((entry) => entry.id === bookId) : undefined;
   // Verses are Bengali or Sanskrit in Latin letters: tagged so, and kept out of machine translation.
-  const verseLang = songLanguageInfo ? `${songLanguageInfo.lang}-${verseScript === "cyrillic" ? "Cyrl" : "Latn"}` : undefined;
-  const verseScriptClass = verseScript === "cyrillic" ? " is-cyrillic" : "";
+  const verseLang = songLanguageInfo ? `${songLanguageInfo.lang}-${VERSE_SCRIPT_TAGS[verseScript]}` : undefined;
+  const isThaiScript = verseScript === "thai" || verseScript === "thai-phinthu";
+  const verseScriptClass = isThaiScript ? " is-thai" : verseScript === "cyrillic" ? " is-cyrillic" : "";
+  const thaiCopy = copy.song.thaiVerses[verseScript === "thai" ? "simple" : verseScript === "thai-phinthu" ? "phinthu" : "off"];
   const toggleSongFavorite = () => {
     toggleFavorite(song.id);
     toast.success(favorite ? copy.song.removedFavorite : copy.song.addedFavorite);
@@ -1349,6 +1360,7 @@ function SongPageContent() {
             <span className="reader-panel-space" aria-hidden="true" /><span className="reader-panel-divider" aria-hidden="true" /><span className="reader-panel-space" aria-hidden="true" />
             <Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle ${areSecondaryOrnamentsHidden ? "is-active" : ""}`} type="button" onClick={() => setAreSecondaryOrnamentsHidden((current) => !current)} aria-pressed={areSecondaryOrnamentsHidden} aria-label={areSecondaryOrnamentsHidden ? copy.song.showSecondaryOrnaments : copy.song.hideSecondaryOrnaments}><span aria-hidden="true">()</span></button></TooltipTrigger><TooltipContent side="bottom">{areSecondaryOrnamentsHidden ? copy.song.showSecondaryOrnaments : copy.song.secondaryOrnamentsDescription}</TooltipContent></Tooltip>
             <span className="reader-panel-space" aria-hidden="true" /><Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle reading-script-toggle ${verseScript === "cyrillic" ? "is-active" : ""}`} type="button" onClick={() => setVerseScript((current) => current === "cyrillic" ? "latin" : "cyrillic")} aria-pressed={verseScript === "cyrillic"} aria-label={copy.song.cyrillicVerses}><span aria-hidden="true" lang="ru">Я</span></button></TooltipTrigger><TooltipContent side="bottom">{verseScript === "cyrillic" ? copy.song.latinVersesDescription : copy.song.cyrillicVersesDescription}</TooltipContent></Tooltip>
+            <Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle reading-script-toggle ${isThaiScript ? "is-active" : ""} ${verseScript === "thai-phinthu" ? "is-phinthu" : ""}`} type="button" onClick={() => setVerseScript(nextThaiScript)} aria-label={thaiCopy.label}><span aria-hidden="true" lang="th">ก</span></button></TooltipTrigger><TooltipContent side="bottom">{thaiCopy.description}</TooltipContent></Tooltip>
             {hasTranslations && <><span className="reader-panel-space" aria-hidden="true" /><Tooltip><TooltipTrigger asChild><button className={`reading-visibility-toggle ${areTranslationsShown ? "is-active" : ""}`} type="button" onClick={() => setAreTranslationsShown((current) => !current)} aria-pressed={areTranslationsShown} aria-label={areTranslationsShown ? copy.song.hideAllTranslations : copy.song.showAllTranslations}><Languages size={15} aria-hidden="true" /></button></TooltipTrigger><TooltipContent side="bottom">{areTranslationsShown ? copy.song.hideAllTranslations : copy.song.translationsDescription}</TooltipContent></Tooltip></>}
             {hasTranslations && <><span className="reader-panel-space" aria-hidden="true" /><DropdownMenu><Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><button className={`reader-panel-action-button reader-language-button ${selectedSecondaryLanguage ? "is-active" : ""}`} type="button" aria-label={copy.song.secondaryTranslationsLabel}><Languages size={15} aria-hidden="true" /><span className="reader-language-code" aria-hidden="true">{selectedSecondaryLanguage?.code.toUpperCase() ?? "A"}</span></button></DropdownMenuTrigger></TooltipTrigger><TooltipContent side="bottom">{copy.song.secondaryTranslationsDescription}</TooltipContent></Tooltip><DropdownMenuContent className="reader-menu secondary-language-menu" align="end" side="bottom" sideOffset={7}><DropdownMenuItem className={`reader-menu-item ${!secondaryTranslationLanguage ? "is-selected" : ""}`} onSelect={() => setSecondaryTranslationLanguage(null)}>{copy.song.secondaryTranslationsNone}</DropdownMenuItem>{availableSecondaryTranslationLanguages.map((language) => <DropdownMenuItem className={`reader-menu-item ${language.code === secondaryTranslationLanguage ? "is-selected" : ""}`} key={language.code} onSelect={() => setSecondaryTranslationLanguage(language.code)}><span lang={language.lang}>{language.name}</span><small>{isDraftSecondaryTranslation(language.code) ? copy.song.secondaryTranslationsDraftLabel.replace("{language}", language.label) : language.label}</small></DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></>}
             <span className="reader-panel-space" aria-hidden="true" /><span className="reader-panel-divider" aria-hidden="true" /><span className="reader-panel-space" aria-hidden="true" />
@@ -1598,6 +1610,8 @@ function SongPageContent() {
                           <SongMatchText
                             value={text}
                             display={showVerse}
+                            line={line.transliteration}
+                            lineOffset={offset}
                             query={query}
                             fieldId={`line:${line.id}`}
                             matchesByField={matchesByField}
